@@ -33,6 +33,35 @@ public static class Constants
     }
 
     /// <summary>
+    /// File upload configuration values.
+    /// </summary>
+    public static class Uploads
+    {
+        /// <summary>
+        /// Configuration key of the maximum size of a single uploaded file, in bytes.
+        /// </summary>
+        /// <remarks>
+        /// The value stays in <c>appsettings.json</c> and <c>appsettings.Docker.json</c>. ASP.NET Core does not
+        /// apply the <c>Kestrel:Limits</c> section to endpoints defined in <c>Kestrel:Endpoints</c>, so the
+        /// application reads this key itself and sets the Kestrel request body limit in code.
+        /// </remarks>
+        public const string MaxUploadSizeConfigKey = "Kestrel:Limits:MaxRequestBodySize";
+
+        /// <summary>
+        /// Maximum size of a single uploaded file in bytes used when nothing is configured: 100 MB.
+        /// </summary>
+        public const long DefaultMaxUploadSize = 104_857_600;
+
+        /// <summary>
+        /// Bytes the <c>multipart/form-data</c> envelope (part headers and boundary) adds around an uploaded file.
+        /// </summary>
+        /// <remarks>
+        /// Added to the upload size so that a file of exactly the configured maximum still fits in the request body.
+        /// </remarks>
+        public const int MultipartEnvelopeSize = 8_192;
+    }
+
+    /// <summary>
     /// Request timeout configuration values.
     /// </summary>
     public static class RequestTimeouts
