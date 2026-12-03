@@ -5,6 +5,9 @@ import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
 import { AlertCircle, Beaker, CheckCircle, Download, FileText, MinusCircle, Upload, XCircle } from "lucide-react";
 import { useEffect, useState } from "react";
+import { LanguageSwitch } from "@/components/LanguageSwitch";
+import { useI18n } from "@/i18n/LanguageContext";
+import type { TranslationKey } from "@/i18n/translations";
 
 interface ValidationResult {
   exitCode: number;
@@ -94,6 +97,7 @@ const Index = () => {
   const [healthData, setHealthData] = useState<ServerHealthResult | null>(null);
   const [isLoadingHealth, setIsLoadingHealth] = useState(true);
   const { toast } = useToast();
+  const { t } = useI18n();
 
   const getUrlInfo = () => {
     const url = new URL(window.location.href);
@@ -273,8 +277,8 @@ const Index = () => {
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
     toast({
-      title: "Downloaded",
-      description: "PDF file has been downloaded successfully",
+      title: t("toast.downloaded"),
+      description: t("toast.pdfDownloaded"),
       variant: "success"
     });
   };
@@ -302,8 +306,8 @@ const Index = () => {
     URL.revokeObjectURL(url);
 
     toast({
-      title: "Downloaded",
-      description: "XML file has been downloaded successfully",
+      title: t("toast.downloaded"),
+      description: t("toast.xmlDownloaded"),
       variant: "success"
     });
   };
@@ -350,8 +354,8 @@ const Index = () => {
         const duration = Math.round(performance.now() - startTime);
 
         toast({
-          title: "🧪 Simulation Complete",
-          description: `Mock ${operation} result generated in ${duration}ms`,
+          title: t("toast.simulationComplete"),
+          description: t("toast.simulationDescription", { operation, duration }),
         });
       }, 800);
       return;
@@ -360,8 +364,8 @@ const Index = () => {
     // Real mode - validate and make API call
     if (!file) {
       toast({
-        title: "No file selected",
-        description: "Please select a PDF or XML file",
+        title: t("toast.noFileTitle"),
+        description: t("toast.noFileDescription"),
         variant: "destructive",
       });
       return;
@@ -373,8 +377,8 @@ const Index = () => {
 
     if (operation === "validate-xml" && !isXML) {
       toast({
-        title: "Invalid file type",
-        description: "Please select an XML file for XML validation",
+        title: t("toast.invalidFileTypeTitle"),
+        description: t("toast.invalidFileTypeXml"),
         variant: "destructive",
       });
       return;
@@ -382,8 +386,8 @@ const Index = () => {
 
     if ((operation === "validate-pdf" || operation === "extract") && !isPDF) {
       toast({
-        title: "Invalid file type",
-        description: "Please select a PDF file for this operation",
+        title: t("toast.invalidFileTypeTitle"),
+        description: t("toast.invalidFileTypePdf"),
         variant: "destructive",
       });
       return;
@@ -408,14 +412,14 @@ const Index = () => {
       const duration = Math.round(performance.now() - startTime);
 
 
-      const operationLabels: Record<OperationType, string> = {
-        "validate-pdf": "PDF Validation",
-        "validate-xml": "XML Validation",
-        "extract": "XML Extraction",
-        "convert-xml-to-pdf": "XML to PDF Conversion"
+      const operationLabels: Record<OperationType, TranslationKey> = {
+        "validate-pdf": "toast.pdfValidation",
+        "validate-xml": "toast.xmlValidation",
+        "extract": "toast.xmlExtraction",
+        "convert-xml-to-pdf": "toast.xmlToPdfConversion"
       };
 
-      const toastTitle: string = `${operationLabels[operation]}`;
+      const toastTitle: string = t(operationLabels[operation]);
       type toastVariantType = "default" | "success" | "info" | "warning" | "destructive";
       let toastVariant: toastVariantType = data.success ? "success" : "destructive";
 
@@ -438,25 +442,31 @@ const Index = () => {
         switch (operation) {
           case "extract":
             return data.errorCode === "Success"
-              ? `XML extracted successfully from ${file.name} (${fileSize} KB) in ${timeStr}`
-              : `XML extraction failed after ${timeStr}. ${data.errorMessage || `Error code: ${data.errorCode}`}`;
+              ? t("toast.xmlExtracted", { file: file.name, size: fileSize, time: timeStr })
+              : t("toast.xmlExtractFailed", {
+                  time: timeStr,
+                  error: data.errorMessage || t("toast.errorCode", { code: data.errorCode }),
+                });
           case "convert-xml-to-pdf":
             return data.errorCode === "Success"
-              ? `PDF generated successfully from ${file.name} (${fileSize} KB) in ${timeStr}`
-              : `PDF generation failed after ${timeStr}. ${data.errorMessage || `Error code: ${data.errorCode}`}`;
+              ? t("toast.pdfGenerated", { file: file.name, size: fileSize, time: timeStr })
+              : t("toast.pdfGenerateFailed", {
+                  time: timeStr,
+                  error: data.errorMessage || t("toast.errorCode", { code: data.errorCode }),
+                });
           case "validate-pdf": {
             const pdfResult = data as PdfFileValidationResult;
             if (!pdfResult.isValid)
-              return `${file.name} (${fileSize} KB) is invalid. Processed in ${timeStr}`;
+              return t("toast.fileInvalid", { file: file.name, size: fileSize, time: timeStr });
             if (!pdfResult.isPdfValid)
-              return `${file.name} (${fileSize} KB) is valid. PDF/A-3 has warnings (BR-FX-DE-03). Processed in ${timeStr}`;
-            return `${file.name} (${fileSize} KB) is valid. Processed in ${timeStr}`;
+              return t("toast.fileValidWithPdfWarnings", { file: file.name, size: fileSize, time: timeStr });
+            return t("toast.fileValid", { file: file.name, size: fileSize, time: timeStr });
           }
           case "validate-xml": {
             const xmlResult = data as FileValidationResult;
             return xmlResult.isValid
-              ? `${file.name} (${fileSize} KB) is valid. Processed in ${timeStr}`
-              : `${file.name} (${fileSize} KB) validation failed. Processed in ${timeStr}`;
+              ? t("toast.fileValid", { file: file.name, size: fileSize, time: timeStr })
+              : t("toast.xmlValidationFailed", { file: file.name, size: fileSize, time: timeStr });
           }
         }
       };
@@ -471,8 +481,11 @@ const Index = () => {
       const timeStr = duration < 1000 ? `${duration}ms` : `${(duration / 1000).toFixed(2)}s`;
 
       toast({
-        title: "Operation Failed",
-        description: `${error instanceof Error ? error.message : "Operation failed"} (after ${timeStr})`,
+        title: t("toast.operationFailed"),
+        description: t("toast.operationFailedDescription", {
+          error: error instanceof Error ? error.message : t("toast.operationFailedFallback"),
+          time: timeStr,
+        }),
         variant: "destructive",
       });
     } finally {
@@ -504,13 +517,18 @@ const Index = () => {
       {/* Header */}
       <header className="border-b border-border bg-card/50 backdrop-blur-xs">
         <div className="container mx-auto px-4 py-6">
+          <div className="mb-4 flex justify-end">
+            <LanguageSwitch />
+          </div>
           <h1 className="text-3xl font-bold bg-linear-to-r from-primary to-accent bg-clip-text text-transparent">
             Docentric e-Invoice Document Validator
           </h1>
           <p className="mt-2 text-muted-foreground">
-            A lightweight REST API wrapper around the <a href="https://github.com/Docentric/Mustang-CLI" target="_blank"
-              rel="noopener noreferrer">Mustang-Project CLI</a> for
-            validating ZuGFeRD, Factur-X and UBL documents. Fast, reliable, and easy to integrate.
+            {t("header.taglinePrefix")}{" "}
+            <a href="https://github.com/Docentric/Mustang-CLI" target="_blank" rel="noopener noreferrer">
+              {t("header.taglineLink")}
+            </a>{" "}
+            {t("header.taglineSuffix")}
           </p>
           <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
             <div className="flex items-center gap-2">
@@ -518,19 +536,21 @@ const Index = () => {
                 <>
                   <AlertCircle className="h-4 w-4 text-muted-foreground animate-pulse" />
                   <span className="font-semibold">Java:</span>
-                  <span className="text-muted-foreground">Checking...</span>
+                  <span className="text-muted-foreground">{t("health.checking")}</span>
                 </>
               ) : healthData?.javaPresent ? (
                 <>
                   <CheckCircle className="h-4 w-4 text-success" />
                   <span className="font-semibold">Java:</span>
-                  <span className="text-muted-foreground">Available ({healthData.javaVersion})</span>
+                  <span className="text-muted-foreground">
+                    {t("health.available", { version: healthData.javaVersion })}
+                  </span>
                 </>
               ) : (
                 <>
                   <XCircle className="h-4 w-4 text-destructive" />
                   <span className="font-semibold">Java:</span>
-                  <span className="text-muted-foreground">Not available</span>
+                  <span className="text-muted-foreground">{t("health.notAvailable")}</span>
                 </>
               )}
             </div>
@@ -539,19 +559,21 @@ const Index = () => {
                 <>
                   <AlertCircle className="h-4 w-4 text-muted-foreground animate-pulse" />
                   <span className="font-semibold">Mustang CLI:</span>
-                  <span className="text-muted-foreground">Checking...</span>
+                  <span className="text-muted-foreground">{t("health.checking")}</span>
                 </>
               ) : healthData?.mustangCliPresent ? (
                 <>
                   <CheckCircle className="h-4 w-4 text-success" />
                   <span className="font-semibold">Mustang CLI:</span>
-                  <span className="text-muted-foreground">Available (v{healthData.mustangCliVersion})</span>
+                  <span className="text-muted-foreground">
+                    {t("health.available", { version: `v${healthData.mustangCliVersion}` })}
+                  </span>
                 </>
               ) : (
                 <>
                   <XCircle className="h-4 w-4 text-destructive" />
                   <span className="font-semibold">Mustang CLI:</span>
-                  <span className="text-muted-foreground">Not available</span>
+                  <span className="text-muted-foreground">{t("health.notAvailable")}</span>
                 </>
               )}
             </div>
@@ -566,19 +588,14 @@ const Index = () => {
             <div className="bg-linear-to-r from-primary to-accent p-6">
               <div className="flex items-start justify-between">
                 <div>
-                  <h2 className="text-2xl font-bold text-primary-foreground">Test your ZuGFeRD, Factur-X or UBL
-                    e-Invoices</h2>
-                  <p className="mt-1 text-primary-foreground/90">
-                    Upload, validate, extract or convert files
-                  </p>
+                  <h2 className="text-2xl font-bold text-primary-foreground">{t("tester.title")}</h2>
+                  <p className="mt-1 text-primary-foreground/90">{t("tester.subtitle")}</p>
                 </div>
                 {simulationModeEnabled && (
                   <div className="flex items-center gap-3 bg-background/10 backdrop-blur-xs rounded-lg px-4 py-2">
                     <Beaker className="h-4 w-4 text-primary-foreground" />
                     <Label htmlFor="simulation-mode"
-                      className="text-sm font-medium text-primary-foreground cursor-pointer">
-                      Simulation Mode
-                    </Label>
+                      className="text-sm font-medium text-primary-foreground cursor-pointer">{t("tester.simulationMode")}</Label>
                     <Switch
                       id="simulation-mode"
                       checked={simulationMode}
@@ -610,17 +627,15 @@ const Index = () => {
                 <label htmlFor="file-upload" className="cursor-pointer">
                   <Upload className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
                   <p className="text-lg font-medium text-foreground mb-2">
-                    {file ? file.name : "Drop your file here or click to browse"}
+                    {file ? file.name : t("upload.dropHere")}
                   </p>
-                  <p className="text-sm text-muted-foreground">
-                    Supports PDF and XML files
-                  </p>
+                  <p className="text-sm text-muted-foreground">{t("upload.supported")}</p>
                 </label>
               </div>
 
               {/* Operation Selection */}
               <div className="space-y-3">
-                <label className="text-sm font-semibold text-foreground">Select Operation</label>
+                <label className="text-sm font-semibold text-foreground">{t("operation.select")}</label>
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
                   <Button
                     variant={operation === "validate-pdf" ? "default" : "outline"}
@@ -630,8 +645,8 @@ const Index = () => {
                     }}
                     className="h-auto py-4 flex flex-col items-start gap-2"
                   >
-                    <span className="font-semibold">Validate PDF</span>
-                    <span className="text-xs opacity-80">ZuGFeRD PDF validation</span>
+                    <span className="font-semibold">{t("operation.validatePdf")}</span>
+                    <span className="text-xs opacity-80">{t("operation.validatePdfHint")}</span>
                   </Button>
                   <Button
                     variant={operation === "validate-xml" ? "default" : "outline"}
@@ -641,8 +656,8 @@ const Index = () => {
                     }}
                     className="h-auto py-4 flex flex-col items-start gap-2"
                   >
-                    <span className="font-semibold">Validate XML</span>
-                    <span className="text-xs opacity-80">Factur-X or UBL XML validation</span>
+                    <span className="font-semibold">{t("operation.validateXml")}</span>
+                    <span className="text-xs opacity-80">{t("operation.validateXmlHint")}</span>
                   </Button>
                   <Button
                     variant={operation === "extract" ? "default" : "outline"}
@@ -652,8 +667,8 @@ const Index = () => {
                     }}
                     className="h-auto py-4 flex flex-col items-start gap-2"
                   >
-                    <span className="font-semibold">Extract XML from PDF</span>
-                    <span className="text-xs opacity-80">Extract XML from ZuGFeRD PDF</span>
+                    <span className="font-semibold">{t("operation.extract")}</span>
+                    <span className="text-xs opacity-80">{t("operation.extractHint")}</span>
                   </Button>
                   <Button
                     variant={operation === "convert-xml-to-pdf" ? "default" : "outline"}
@@ -663,8 +678,8 @@ const Index = () => {
                     }}
                     className="h-auto py-4 flex flex-col items-start gap-2"
                   >
-                    <span className="font-semibold">Convert XML to PDF</span>
-                    <span className="text-xs opacity-80">Convert Factur-X or UBL to PDF</span>
+                    <span className="font-semibold">{t("operation.convert")}</span>
+                    <span className="text-xs opacity-80">{t("operation.convertHint")}</span>
                   </Button>
                 </div>
               </div>
@@ -675,12 +690,15 @@ const Index = () => {
                 className="w-full bg-linear-to-r from-primary to-accent hover:opacity-90 transition-opacity"
                 size="lg"
               >
-                {isLoading ? "Processing..." : (
-                  operation === "extract" ? "Extract XML from PDF" :
-                    operation === "validate-xml" ? "Validate XML" :
-                      operation === "convert-xml-to-pdf" ? "Convert XML to PDF" :
-                        "Validate PDF"
-                )}
+                {isLoading
+                  ? t("action.processing")
+                  : operation === "extract"
+                    ? t("operation.extract")
+                    : operation === "validate-xml"
+                      ? t("operation.validateXml")
+                      : operation === "convert-xml-to-pdf"
+                        ? t("operation.convert")
+                        : t("operation.validatePdf")}
               </Button>
 
               {/* Results */}
@@ -694,7 +712,7 @@ const Index = () => {
                       <AlertCircle className="h-8 w-8 text-muted-foreground" />
                     )}
                     <div>
-                      <h3 className="text-xl font-bold capitalize">{result.success ? "valid" : "invalid"}</h3>
+                      <h3 className="text-xl font-bold capitalize">{result.success ? t("result.valid") : t("result.invalid")}</h3>
                       {/*<p className="text-sm text-muted-foreground">*/}
                       {/*  Exit code: {result.errorCode}*/}
                       {/*  {result.errorCode !== 0 && ` - ${result.errorMessage}`}*/}
@@ -711,7 +729,7 @@ const Index = () => {
                           {pdfResult.isXmlValid
                             ? <CheckCircle className="h-4 w-4 text-success" />
                             : <XCircle className="h-4 w-4 text-destructive" />}
-                          <span>XML invoice</span>
+                          <span>{t("result.xmlInvoice")}</span>
                         </div>
                         <div className="flex items-center gap-1.5">
                           {pdfResult.isPdfValid
@@ -719,14 +737,14 @@ const Index = () => {
                             : <AlertCircle className="h-4 w-4 text-warning" />}
                           <span>PDF/A-3</span>
                           {!pdfResult.isPdfValid && pdfResult.isValid && (
-                            <span className="text-xs text-muted-foreground">(warning only - valid under BR-FX-DE-03)</span>
+                            <span className="text-xs text-muted-foreground">{t("result.pdfAWarningOnly")}</span>
                           )}
                         </div>
                         <div className="flex items-center gap-1.5">
                           {pdfResult.isSignatureValid
                             ? <CheckCircle className="h-4 w-4 text-success" />
                             : <MinusCircle className="h-4 w-4 text-muted-foreground" />}
-                          <span>Signature</span>
+                          <span>{t("result.signature")}</span>
                         </div>
                       </div>
                     );
@@ -737,7 +755,7 @@ const Index = () => {
                       <div className="flex items-center justify-between mb-2">
                         <h4 className="font-semibold flex items-center gap-2">
                           <FileText className="h-4 w-4" />
-                          {operation === "extract" ? "Extracted XML" : operation === "convert-xml-to-pdf" ? "Generated PDF document in base64 encoding" : "Validation report"}
+                          {operation === "extract" ? t("result.extractedXml") : operation === "convert-xml-to-pdf" ? t("result.generatedPdfBase64") : t("result.validationReport")}
                         </h4>
                         <Button
                           variant="outline"
@@ -746,7 +764,7 @@ const Index = () => {
                           className="gap-2"
                         >
                           <Download className="h-4 w-4" />
-                          {operation === "extract" ? "Download e-Invoice XML" : operation === "convert-xml-to-pdf" ? "Download Invoice PDF" : "Download validation report XML"}
+                          {operation === "extract" ? t("download.xml") : operation === "convert-xml-to-pdf" ? t("download.pdf") : t("download.report")}
                         </Button>
                       </div>
                       <pre className="bg-code-bg text-code-foreground p-4 rounded-lg overflow-x-auto text-xs">
@@ -757,7 +775,7 @@ const Index = () => {
 
                   {result.diagnosticsErrorMessage && (
                     <div>
-                      <h4 className="font-semibold mb-2">Diagnostics</h4>
+                      <h4 className="font-semibold mb-2">{t("result.diagnostics")}</h4>
                       <pre className="bg-muted p-4 rounded-lg overflow-x-auto text-xs">
                         {getEscapedString(result.diagnosticsErrorMessage)}
                       </pre>
@@ -771,24 +789,19 @@ const Index = () => {
 
         {/* Sample Files Section */}
         <section className="mb-12">
-          <h2 className="text-2xl font-bold mb-6">Sample Files</h2>
+          <h2 className="text-2xl font-bold mb-6">{t("samples.title")}</h2>
           <Card className="p-6 bg-card/50 backdrop-blur-sm border-border/50">
             <div className="flex items-start gap-4">
               <div className="shrink-0">
                 <FileText className="h-8 w-8 text-primary" />
               </div>
               <div className="flex-1">
-                <h3 className="font-semibold text-lg mb-2">ZUGFeRD Sample Corpus</h3>
-                <p className="text-muted-foreground mb-4">
-                  Access a comprehensive collection of sample files including ZUGFeRD, Factur-X, and UBL formats to test
-                  the validator with real-world examples.
-                </p>
+                <h3 className="font-semibold text-lg mb-2">{t("samples.corpusTitle")}</h3>
+                <p className="text-muted-foreground mb-4">{t("samples.corpusText")}</p>
                 <Button variant="outline" asChild>
                   <a href="https://github.com/ZUGFeRD/corpus" target="_blank" rel="noopener noreferrer"
                     className="inline-flex items-center gap-2">
-                    <Download className="h-4 w-4" />
-                    View Sample Files on GitHub
-                  </a>
+                    <Download className="h-4 w-4" />{t("samples.corpusLink")}</a>
                 </Button>
               </div>
             </div>
@@ -797,14 +810,12 @@ const Index = () => {
 
         {/* API Documentation */}
         <section className="space-y-6">
-          <h2 className="text-2xl font-bold">API Documentation</h2>
+          <h2 className="text-2xl font-bold">{t("api.title")}</h2>
 
           <Card className="overflow-hidden">
             <div className="bg-linear-to-r from-primary to-accent p-6">
-              <h3 className="text-xl font-bold text-primary-foreground">Interactive API Documentation</h3>
-              <p className="mt-2 text-primary-foreground/90">
-                Explore and test all API endpoints with our interactive documentation
-              </p>
+              <h3 className="text-xl font-bold text-primary-foreground">{t("api.interactiveTitle")}</h3>
+              <p className="mt-2 text-primary-foreground/90">{t("api.interactiveText")}</p>
             </div>
             <div className="p-6 space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -821,9 +832,7 @@ const Index = () => {
                       </div>
                       <div className="flex-1">
                         <h4 className="font-semibold text-lg mb-1">Swagger UI</h4>
-                        <p className="text-sm text-muted-foreground mb-3">
-                          Interactive API explorer with request/response examples
-                        </p>
+                        <p className="text-sm text-muted-foreground mb-3">{t("api.swaggerText")}</p>
                         <span
                           className="text-xs font-mono text-primary">{getUrlInfo().siteUrl}/api/docs/swagger →</span>
                       </div>
@@ -844,9 +853,7 @@ const Index = () => {
                       </div>
                       <div className="flex-1">
                         <h4 className="font-semibold text-lg mb-1">ReDoc</h4>
-                        <p className="text-sm text-muted-foreground mb-3">
-                          Clean, responsive API documentation viewer
-                        </p>
+                        <p className="text-sm text-muted-foreground mb-3">{t("api.redocText")}</p>
                         <span className="text-xs font-mono text-accent">{getUrlInfo().siteUrl}/api/docs/redoc →</span>
                       </div>
                     </div>
@@ -861,20 +868,18 @@ const Index = () => {
       {/* Licensing Section */}
       <section className="mt-12 mb-12">
         <div className="container mx-auto px-4 space-y-6">
-          <h2 className="text-2xl font-bold">Licensing Information</h2>
+          <h2 className="text-2xl font-bold">{t("license.title")}</h2>
 
           <Card className="overflow-hidden">
             <div className="bg-linear-to-r from-primary to-accent p-6">
-              <h3 className="text-xl font-bold text-primary-foreground">Open Source Licenses</h3>
-              <p className="mt-2 text-primary-foreground/90">
-                This project and its dependencies are licensed under open source licenses
-              </p>
+              <h3 className="text-xl font-bold text-primary-foreground">{t("license.openSourceTitle")}</h3>
+              <p className="mt-2 text-primary-foreground/90">{t("license.openSourceText")}</p>
             </div>
 
             <div className="p-6 space-y-6">
               {/* Project License */}
               <div>
-                <h4 className="text-lg font-semibold mb-3">Project License (MIT)</h4>
+                <h4 className="text-lg font-semibold mb-3">{t("license.projectLicenseTitle")}</h4>
                 <div className="bg-muted p-4 rounded-lg text-sm space-y-2">
                   <p className="font-mono text-xs">MIT License</p>
                   <p className="font-mono text-xs">Copyright (c) 2026 Docentric</p>
@@ -904,7 +909,7 @@ const Index = () => {
 
               {/* Third-Party License */}
               <div>
-                <h4 className="text-lg font-semibold mb-3">Third-Party Components</h4>
+                <h4 className="text-lg font-semibold mb-3">{t("license.thirdPartyTitle")}</h4>
                 <Card className="border-2">
                   <div className="p-4">
                     <div className="flex items-start gap-4">
@@ -913,13 +918,10 @@ const Index = () => {
                       </div>
                       <div className="flex-1">
                         <h5 className="font-semibold text-lg mb-2">Mustang project / Mustang-CLI</h5>
-                        <p className="text-sm text-muted-foreground mb-3">
-                          This project integrates with the Mustang project CLI for ZUGFeRD/Factur-X/UBL
-                          validation and PDF/A processing.
-                        </p>
+                        <p className="text-sm text-muted-foreground mb-3">{t("license.mustangText")}</p>
                         <div className="space-y-1 text-sm">
                           <p>
-                            <span className="font-semibold">Project:</span>{" "}
+                            <span className="font-semibold">{t("license.projectLabel")}</span>{" "}
                             <a href="https://mustangproject.org/" target="_blank" rel="noopener noreferrer"
                               className="text-primary hover:underline">
                               https://mustangproject.org/
@@ -933,14 +935,14 @@ const Index = () => {
                             </a>
                           </p>
                           <p>
-                            <span className="font-semibold">Repository:</span>{" "}
+                            <span className="font-semibold">{t("license.repositoryLabel")}</span>{" "}
                             <a href="https://github.com/ZUGFeRD/mustangproject" target="_blank"
                               rel="noopener noreferrer" className="text-primary hover:underline">
                               https://github.com/ZUGFeRD/mustangproject
                             </a>
                           </p>
                           <p>
-                            <span className="font-semibold">License:</span> Apache License 2.0
+                            <span className="font-semibold">{t("license.licenseLabel")}</span> Apache License 2.0
                           </p>
                           <p className="text-muted-foreground mt-2">
                             Copyright © 2013-2025 ZUGFeRD Association e.V.
@@ -954,29 +956,22 @@ const Index = () => {
 
               {/* Acknowledgements */}
               <div>
-                <h4 className="text-lg font-semibold mb-3">Acknowledgements</h4>
+                <h4 className="text-lg font-semibold mb-3">{t("license.acknowledgementsTitle")}</h4>
                 <div className="bg-muted p-4 rounded-lg text-sm text-muted-foreground">
-                  <p>
-                    We gratefully acknowledge the Mustang project team and the ZUGFeRD Association
-                    for their excellent work in creating and maintaining the Mustang-CLI tool,
-                    which enables validation, extraction, and processing of ZUGFeRD/UBL/Factur-X documents.
-                  </p>
-                  <p className="mt-2">
-                    If you bundle the Mustang-CLI JAR or Docker image with this project, the full
-                    Apache License 2.0 text should be included in your distribution.
-                  </p>
+                  <p>{t("license.acknowledgementsText1")}</p>
+                  <p className="mt-2">{t("license.acknowledgementsText2")}</p>
                 </div>
               </div>
 
               {/* Kudos to Lovable */}
               <div>
-                <h4 className="text-lg font-semibold mb-3">Kudos to Lovable</h4>
+                <h4 className="text-lg font-semibold mb-3">{t("license.lovableTitle")}</h4>
                 <div className="bg-muted p-4 rounded-lg text-sm text-muted-foreground">
                   <p>
-                    Special thanks to the <a href="https://lovable.dev/" target="_blank" rel="noopener noreferrer"
-                      className="text-primary hover:underline">Lovable platform</a> for
-                    accelerating development, improving code quality, and making the overall project experience smoother
-                    and more enjoyable.
+                    {t("license.lovablePrefix")}{" "}
+                    <a href="https://lovable.dev/" target="_blank" rel="noopener noreferrer"
+                      className="text-primary hover:underline">{t("license.lovableLink")}</a>{" "}
+                    {t("license.lovableSuffix")}
                   </p>
                 </div>
               </div>
@@ -988,7 +983,7 @@ const Index = () => {
       {/* Footer */}
       <footer className="mt-12 border-t border-border bg-card/50 backdrop-blur-xs">
         <div className="container mx-auto px-4 py-6 text-center text-sm text-muted-foreground">
-          <p>Docentric ZuGFeRD, Factur-X and UBL Document Validator</p>
+          <p>{t("footer.text")}</p>
         </div>
       </footer>
     </div>
