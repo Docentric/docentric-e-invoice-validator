@@ -171,6 +171,8 @@ The API provides the following endpoints (all `POST` endpoints accept `multipart
 
 Error responses carry an `ErrorCode`; see [ErrorCode.Examples.md](src/Server/Contracts/ErrorCode.Examples.md). ReDoc is also available at `/api/docs/redoc`.
 
+The 100 MB limit is the maximum size of one uploaded file. Change it through the configuration key `Kestrel:Limits:MaxRequestBodySize`, in bytes, for example with the environment variable `Kestrel__Limits__MaxRequestBodySize`. The application applies the value to Kestrel and to the form reader itself, because ASP.NET Core does not apply the `Kestrel:Limits` section to endpoints that are configured in `Kestrel:Endpoints`.
+
 ## Architecture
 
 The solution consists of two main components:

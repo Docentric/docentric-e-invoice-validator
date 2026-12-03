@@ -3,6 +3,8 @@ using System.Reflection;
 using Docentric.EInvoice.Validator.RestServer.Configuration;
 using Docentric.EInvoice.Validator.RestServer.Services;
 
+using Microsoft.AspNetCore.Http.Features;
+
 using JavaService = Docentric.EInvoice.Validator.RestServer.Services.JavaService;
 
 string appTitle = Assembly
@@ -12,6 +14,21 @@ string appTitle = Assembly
 
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
+
+// Upload limits: Kestrel does not apply the "Kestrel:Limits" section from configuration to endpoints that are
+// configured under "Kestrel:Endpoints" (see appsettings.json / appsettings.Docker.json). Without the code below,
+// uploads are capped at the Kestrel default of 30,000,000 bytes (HTTP 413) instead of the documented 100 MB.
+long maxUploadSize = builder.Configuration.GetValue(
+    Constants.Uploads.MaxUploadSizeConfigKey,
+    Constants.Uploads.DefaultMaxUploadSize);
+
+// The request body also carries the multipart/form-data envelope around the file.
+long maxRequestBodySize = maxUploadSize + Constants.Uploads.MultipartEnvelopeSize;
+
+builder.WebHost.ConfigureKestrel(kestrel => kestrel.Limits.MaxRequestBodySize = maxRequestBodySize);
+
+// Keep the form reader limit in sync: its 128 MB default would otherwise become the effective upload limit.
+builder.Services.Configure<FormOptions>(form => form.MultipartBodyLengthLimit = maxRequestBodySize);
 
 builder.Services.AddOpenApi(Constants.OpenApi.Version, options =>
 {
