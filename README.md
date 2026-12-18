@@ -21,7 +21,7 @@ This project provides a simple, user-friendly interface for validating ZuGFeRD a
 - **REST API**: Programmatic access for automated testing and integration
 - **Multiple Formats**: Supports PDF (hybrid) and XML (Factur-X, UBL) e-invoice formats
 - **Extraction and Conversion**: Extracts embedded XML from PDF and converts XML to PDF
-- **Standards Compliance**: Validates ZuGFeRD, Factur-X and UBL invoices using Mustang Project CLI 2.26.0
+- **Standards Compliance**: Validates ZuGFeRD, Factur-X and UBL invoices using Mustang Project CLI 2.27.0
 - **Docker Ready**: Pre-built Docker images available on Docker Hub
 - **CI/CD**: Automated builds and testing with GitHub Actions
 
@@ -30,7 +30,7 @@ This project provides a simple, user-friendly interface for validating ZuGFeRD a
 - **Backend**: ASP.NET Core 10 (minimal API)
 - **Frontend**: React + Vite + TypeScript
 - **UI Components**: shadcn/ui with Tailwind CSS
-- **Validation Engine**: Mustang Project CLI 2.26.0 (Java-based)
+- **Validation Engine**: Mustang Project CLI 2.27.0 (Java-based)
 - **Runtime**: .NET 10 + OpenJDK 17
 
 ## Quick Start
@@ -193,7 +193,7 @@ React SPA that:
 The Docker image bundles:
 - .NET 10 runtime
 - OpenJDK 17 headless (for Mustang CLI)
-- `Mustang-CLI-2.26.0.jar`, published next to the application in `/app`
+- `Mustang-CLI-2.27.0.jar`, published next to the application in `/app`
 - Published ASP.NET Core application
 - Built React SPA
 
@@ -219,7 +219,7 @@ docentric-e-invoice-validator/
 │   ├── Server/                 # ASP.NET Core REST API
 │   │   ├── RestServer.csproj
 │   │   ├── Program.cs
-│   │   ├── Mustang-CLI-2.26.0.jar
+│   │   ├── Mustang-CLI-2.27.0.jar
 │   │   ├── Configuration/
 │   │   ├── Contracts/
 │   │   ├── Endpoints/
