@@ -15,7 +15,9 @@ internal sealed class MustangWarmUpService(MustangCliService mustangCliService, 
         try
         {
             bool available = await mustangCliService.CheckAvailabilityAsync(stoppingToken);
-            if (logger.IsEnabled(LogLevel.Information))
+
+            // CheckAvailabilityAsync returns false when it is canceled. That result does not show the real availability.
+            if (!stoppingToken.IsCancellationRequested && logger.IsEnabled(LogLevel.Information))
             {
                 logger.LogInformation("Mustang CLI warm-up finished (available: {Available}).", available);
             }
