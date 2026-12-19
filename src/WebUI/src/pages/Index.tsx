@@ -75,6 +75,29 @@ interface ConvertXmlToPdfResult extends BaseFileOperationResult {
 
 type OperationType = "validate-pdf" | "validate-xml" | "extract" | "convert-xml-to-pdf";
 
+/**
+ * Reads the JSON body of an API response.
+ * @param response - The fetch response.
+ * @returns The parsed response body.
+ * @throws Error when the response has no JSON body, for example an HTML error page from a proxy.
+ */
+const readJsonResponse = async <T,>(response: Response): Promise<T> => {
+  const contentType = response.headers.get("content-type") ?? "";
+  if (!contentType.toLowerCase().includes("application/json")) {
+    throw new Error(`The server returned HTTP ${response.status} without details.`);
+  }
+
+  return await response.json() as T;
+};
+
+/**
+ * Checks if an operation result is positive. A validation result is positive only when the file is valid.
+ * @param result - The operation result.
+ * @returns True when the request succeeded and the validated file (if any) is valid.
+ */
+const isResultPositive = (result: BaseFileOperationResult): boolean =>
+  result.success && (result as Partial<FileValidationResult>).isValid !== false;
+
 // Mapping: operation → result type
 type OperationResultMap = {
   "validate-pdf": PdfFileValidationResult;
@@ -127,7 +150,7 @@ const Index = () => {
         setIsLoadingHealth(true);
         const response = await fetch(`${getUrlInfo().siteUrl}/${getApiEndPoint("health")}`);
         if (response.ok) {
-          const data = await response.json() as ServerHealthResult;
+          const data = await readJsonResponse<ServerHealthResult>(response);
           setHealthData(data);
         }
       } catch (error) {
@@ -402,7 +425,7 @@ const Index = () => {
         body: formData,
       });
 
-      const data = await response.json() as OperationResultMap[typeof operation];
+      const data = await readJsonResponse<OperationResultMap[typeof operation]>(response);
       console.log(data);
       setResult(data);
       const duration = Math.round(performance.now() - startTime);
@@ -446,6 +469,8 @@ const Index = () => {
               : `PDF generation failed after ${timeStr}. ${data.errorMessage || `Error code: ${data.errorCode}`}`;
           case "validate-pdf": {
             const pdfResult = data as PdfFileValidationResult;
+            if (!pdfResult.success)
+              return `Validation failed after ${timeStr}. ${pdfResult.errorMessage || `Error code: ${pdfResult.errorCode}`}`;
             if (!pdfResult.isValid)
               return `${file.name} (${fileSize} KB) is invalid. Processed in ${timeStr}`;
             if (!pdfResult.isPdfValid)
@@ -454,9 +479,11 @@ const Index = () => {
           }
           case "validate-xml": {
             const xmlResult = data as FileValidationResult;
+            if (!xmlResult.success)
+              return `Validation failed after ${timeStr}. ${xmlResult.errorMessage || `Error code: ${xmlResult.errorCode}`}`;
             return xmlResult.isValid
               ? `${file.name} (${fileSize} KB) is valid. Processed in ${timeStr}`
-              : `${file.name} (${fileSize} KB) validation failed. Processed in ${timeStr}`;
+              : `${file.name} (${fileSize} KB) is invalid. Processed in ${timeStr}`;
           }
         }
       };
@@ -687,18 +714,17 @@ const Index = () => {
               {result && (
                 <Card className="border-2 p-6 space-y-4">
                   <div className="flex items-center gap-3">
-                    {result.success === true ? (
+                    {isResultPositive(result) ? (
                       <CheckCircle className="h-8 w-8 text-success" />
                     ) : (
                       /*<XCircle className="h-8 w-8 text-destructive" />*/
                       <AlertCircle className="h-8 w-8 text-muted-foreground" />
                     )}
                     <div>
-                      <h3 className="text-xl font-bold capitalize">{result.success ? "valid" : "invalid"}</h3>
-                      {/*<p className="text-sm text-muted-foreground">*/}
-                      {/*  Exit code: {result.errorCode}*/}
-                      {/*  {result.errorCode !== 0 && ` - ${result.errorMessage}`}*/}
-                      {/*</p>*/}
+                      <h3 className="text-xl font-bold capitalize">{isResultPositive(result) ? "valid" : "invalid"}</h3>
+                      {!result.success && result.errorMessage && (
+                        <p className="text-sm text-muted-foreground">{result.errorMessage}</p>
+                      )}
                     </div>
                   </div>
 
