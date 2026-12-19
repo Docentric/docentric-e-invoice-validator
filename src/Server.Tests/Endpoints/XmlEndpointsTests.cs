@@ -7,11 +7,30 @@ using Docentric.EInvoice.Validator.RestServer.Tests.Services;
 namespace Docentric.EInvoice.Validator.RestServer.Tests.Endpoints;
 
 /// <summary>
-/// Tests the XML endpoints of the REST server using requests that are rejected before Mustang CLI is invoked.
+/// Tests the XML endpoints of the REST server. Tests that need Mustang CLI are skipped when Java is not installed.
 /// </summary>
 /// <param name="factory">The in-memory server factory shared by the tests in this class.</param>
 public class XmlEndpointsTests(RestServerFactory factory) : IClassFixture<RestServerFactory>
 {
+    // Mustang CLI rejects files smaller than about 200 bytes with "File too small", so the root is padded.
+    // A larger file with an unknown root element makes Mustang CLI write a Java stack trace to standard error.
+    private static readonly string UnsupportedRootXml = "<root>" + string.Concat(Enumerable.Repeat("<a>1</a>", 40)) + "</root>";
+
+    /// <summary>
+    /// Verifies that the diagnostics of a failed validation keep the message of the Mustang CLI.
+    /// </summary>
+    [Fact]
+    public async Task WhenValidationFailsWithExceptionThenDiagnosticsContainMustangMessage()
+    {
+        Assert.SkipUnless(JavaTestHelper.IsJavaInstalled, JavaTestHelper.SkipReason);
+        using HttpClient client = factory.CreateApiClient();
+        using MultipartFormDataContent form = MultipartContentFactory.CreateFile(UnsupportedRootXml, "invoice.xml");
+
+        using HttpResponseMessage response = await client.PostAsync("/api/xml/validate", form, TestContext.Current.CancellationToken);
+        FileValidationResponse? body = await response.Content.ReadFromJsonAsync<FileValidationResponse>(TestContext.Current.CancellationToken);
+
+        Assert.Contains("Unsupported root element", body?.DiagnosticsErrorMessage ?? string.Empty, StringComparison.Ordinal);
+    }
     /// <summary>
     /// Verifies that uploading a non-XML file to an XML endpoint returns 400 Bad Request.
     /// </summary>
@@ -155,5 +174,37 @@ public class XmlEndpointsTests(RestServerFactory factory) : IClassFixture<RestSe
         ConvertXmlToPdfResponse? body = await response.Content.ReadFromJsonAsync<ConvertXmlToPdfResponse>(TestContext.Current.CancellationToken);
 
         Assert.NotEmpty(body?.Pdf ?? []);
+    }
+
+    /// <summary>
+    /// Verifies that the diagnostics of a failed validation do not contain Java stack frames.
+    /// </summary>
+    [Fact]
+    public async Task WhenValidationFailsWithExceptionThenDiagnosticsDoNotContainStackFrames()
+    {
+        Assert.SkipUnless(JavaTestHelper.IsJavaInstalled, JavaTestHelper.SkipReason);
+        using HttpClient client = factory.CreateApiClient();
+        using MultipartFormDataContent form = MultipartContentFactory.CreateFile(UnsupportedRootXml, "invoice.xml");
+
+        using HttpResponseMessage response = await client.PostAsync("/api/xml/validate", form, TestContext.Current.CancellationToken);
+        FileValidationResponse? body = await response.Content.ReadFromJsonAsync<FileValidationResponse>(TestContext.Current.CancellationToken);
+
+        Assert.DoesNotContain("\tat ", body?.DiagnosticsErrorMessage ?? string.Empty, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// Verifies that the diagnostics of a failed validation do not contain the path of the temporary upload file.
+    /// </summary>
+    [Fact]
+    public async Task WhenValidationFailsWithExceptionThenDiagnosticsDoNotContainTemporaryPath()
+    {
+        Assert.SkipUnless(JavaTestHelper.IsJavaInstalled, JavaTestHelper.SkipReason);
+        using HttpClient client = factory.CreateApiClient();
+        using MultipartFormDataContent form = MultipartContentFactory.CreateFile(UnsupportedRootXml, "invoice.xml");
+
+        using HttpResponseMessage response = await client.PostAsync("/api/xml/validate", form, TestContext.Current.CancellationToken);
+        FileValidationResponse? body = await response.Content.ReadFromJsonAsync<FileValidationResponse>(TestContext.Current.CancellationToken);
+
+        Assert.DoesNotContain(Path.GetTempPath().TrimEnd(Path.DirectorySeparatorChar), body?.DiagnosticsErrorMessage ?? string.Empty, StringComparison.OrdinalIgnoreCase);
     }
 }

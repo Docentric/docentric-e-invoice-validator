@@ -51,9 +51,9 @@ internal static class ApiResults
     /// Gets the diagnostics of a Mustang CLI result that the client can see.
     /// </summary>
     /// <param name="result">The Mustang CLI result.</param>
-    /// <returns>The standard error output, or <see langword="null"/> when it is empty.</returns>
+    /// <returns>The sanitized standard error output, or <see langword="null"/> when it is empty.</returns>
     internal static string? GetDiagnostics(MustangCliResult result)
-        => string.IsNullOrWhiteSpace(result.StandardError) ? null : result.StandardError;
+        => MustangDiagnosticsSanitizer.Sanitize(result.StandardError);
 
     /// <summary>
     /// Writes an error response for an HTTP status code that the server sets without an API handler.
