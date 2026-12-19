@@ -28,22 +28,28 @@ public static class PdfEndpoints
 
         group.MapPost("/validate-zugferd", ValidateZuGFeRDPdfHandler)
             .WithSummary("Validates a ZuGFeRD PDF file")
-            .WithDescription("Validates the uploaded ZuGFeRD or Factur-X PDF, including its embedded XML, with Mustang CLI and returns the validation report.")
+            .WithDescription("Validates the uploaded ZuGFeRD or Factur-X PDF, including its embedded XML, with Mustang CLI and returns the validation report. When the validation completes, the endpoint returns 200 with errorCode Success, and isValid, isPdfValid, isXmlValid and isSignatureValid show the result, also for an invoice with validation errors. When the file cannot be validated as an e-invoice, the endpoint returns 400 with the error code of the problem. The HTTP status code always agrees with errorCode.")
             .Accepts<FileUploadRequest>("multipart/form-data")
             .DisableAntiforgery()
             .Produces<PdfFileValidationResponse>(StatusCodes.Status200OK, "application/json")
             .Produces<PdfFileValidationResponse>(StatusCodes.Status400BadRequest, "application/json")
-            .Produces(StatusCodes.Status408RequestTimeout)
+            .Produces<BaseFileOperationResponse>(StatusCodes.Status408RequestTimeout, "application/json")
+            .Produces<BaseFileOperationResponse>(StatusCodes.Status413PayloadTooLarge, "application/json")
+            .Produces<BaseFileOperationResponse>(StatusCodes.Status415UnsupportedMediaType, "application/json")
+            .Produces<PdfFileValidationResponse>(StatusCodes.Status500InternalServerError, "application/json")
             .WithRequestTimeout(Constants.RequestTimeouts.LongRunningPolicy);
 
         group.MapPost("/extract-zugferd-xml", ExtractZuGFeRDXmlHandler)
             .WithSummary("Extracts the XML from a ZuGFeRD PDF file")
-            .WithDescription("Extracts the embedded Factur-X or ZuGFeRD XML invoice from the uploaded PDF using Mustang CLI.")
+            .WithDescription("Extracts the embedded Factur-X or ZuGFeRD XML invoice from the uploaded PDF using Mustang CLI. Returns 400 with errorCode XmlDataNotFound when the PDF does not contain an embedded invoice.")
             .Accepts<FileUploadRequest>("multipart/form-data")
             .DisableAntiforgery()
             .Produces<ExtractXmlFromPdfResponse>(StatusCodes.Status200OK, "application/json")
             .Produces<ExtractXmlFromPdfResponse>(StatusCodes.Status400BadRequest, "application/json")
-            .Produces(StatusCodes.Status408RequestTimeout)
+            .Produces<BaseFileOperationResponse>(StatusCodes.Status408RequestTimeout, "application/json")
+            .Produces<BaseFileOperationResponse>(StatusCodes.Status413PayloadTooLarge, "application/json")
+            .Produces<BaseFileOperationResponse>(StatusCodes.Status415UnsupportedMediaType, "application/json")
+            .Produces<ExtractXmlFromPdfResponse>(StatusCodes.Status500InternalServerError, "application/json")
             .WithRequestTimeout(Constants.RequestTimeouts.LongRunningPolicy);
 
         return endpoints;
@@ -69,18 +75,13 @@ public static class PdfEndpoints
     {
         ILogger logger = loggerFactory.CreateLogger(nameof(ValidateZuGFeRDPdfHandler));
         if (!request.HasFormContentType)
-            return Results.BadRequest(new PdfFileValidationResponse
-            {
-                ErrorCode = ErrorCode.InvalidRequest,
-                ErrorMessage = "The request content type must be 'multipart/form-data'."
-            });
+            return ApiResults.Error<PdfFileValidationResponse>(ErrorCode.InvalidRequest, ErrorMessages.MultipartFormDataRequired);
+
+        if (uploadedFile?.File is null)
+            return ApiResults.Error<PdfFileValidationResponse>(ErrorCode.InvalidRequest, ErrorMessages.FileMissing);
 
         if (!await FileTypeValidator.IsPdfAsync(uploadedFile.File, cancellationToken))
-            return Results.BadRequest(new PdfFileValidationResponse
-            {
-                ErrorCode = ErrorCode.InvalidFileFormat,
-                ErrorMessage = "The uploaded file is not a valid PDF file."
-            });
+            return ApiResults.Error<PdfFileValidationResponse>(ErrorCode.InvalidFileFormat, ErrorMessages.NotPdfFile);
 
         try
         {
@@ -88,51 +89,46 @@ public static class PdfEndpoints
 
             MustangCliResult mustangCliResult = await mustangCliService.ValidateAsync(temporaryFile.FilePath, cancellationToken);
 
-            if (mustangCliResult.ProcessStartFailed)
-            {
-                return Results.InternalServerError(new PdfFileValidationResponse
-                {
-                    ErrorCode = ErrorCode.InternalServerError,
-                    ErrorMessage = mustangCliResult.ErrorMessage
-                });
-            }
+            // Mustang CLI exits with -1 also for an invoice with validation errors, so ExecutionError is a completed validation.
+            if (mustangCliResult.ErrorCode is not (ErrorCode.Success or ErrorCode.ExecutionError))
+                return ApiResults.MustangFailure<PdfFileValidationResponse>(mustangCliResult);
 
-            MustangValidationStatuses statuses = MustangValidationStatuses.Unknown;
+            string report = mustangCliResult.StandardOutput;
+            MustangValidationStatuses statuses;
+            ErrorCode? inputError;
             try
             {
-                statuses = MustangValidationReportParser.Parse(mustangCliResult.StandardOutput);
+                statuses = MustangValidationReportParser.Parse(report);
+                inputError = MustangValidationReportParser.FindInputError(report);
             }
             catch (XmlException ex)
             {
-                /* keep status=unknown on parse issues */
                 logger.LogError(ex, "Failed to parse Mustang CLI XML output");
+                return ApiResults.UnreadableReport<PdfFileValidationResponse>(mustangCliResult);
             }
 
-            int statusCode = StatusCodes.Status400BadRequest;
-            if (mustangCliResult.ExitCode == (int)ErrorCode.Success)
-                statusCode = StatusCodes.Status200OK;
+            if (string.IsNullOrWhiteSpace(report))
+                return ApiResults.UnreadableReport<PdfFileValidationResponse>(mustangCliResult);
 
+            ErrorCode errorCode = inputError ?? ErrorCode.Success;
+            bool isCompleted = errorCode == ErrorCode.Success;
             var result = new PdfFileValidationResponse
             {
-                ErrorCode = (ErrorCode)mustangCliResult.ExitCode,
-                IsValid = statuses.Overall == "valid",
-                IsPdfValid = statuses.Pdf == "valid",
-                IsXmlValid = statuses.Xml == "valid",
-                IsSignatureValid = statuses.Signature == "valid",
-                ValidationReport = mustangCliResult.StandardOutput,
-                DiagnosticsErrorMessage = mustangCliResult.ExitCode != (int)ErrorCode.Success ? mustangCliResult.StandardError : null
+                ErrorCode = errorCode,
+                IsValid = isCompleted && statuses.Overall == "valid",
+                IsPdfValid = isCompleted && statuses.Pdf == "valid",
+                IsXmlValid = isCompleted && statuses.Xml == "valid",
+                IsSignatureValid = isCompleted && statuses.Signature == "valid",
+                ValidationReport = report,
+                DiagnosticsErrorMessage = isCompleted ? null : ApiResults.GetDiagnostics(mustangCliResult)
             };
 
-            return Results.Json(result, statusCode: statusCode);
+            return Results.Json(result, statusCode: errorCode.ToHttpStatusCode());
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
             logger.LogError(ex, "Failed to validate ZuGFeRD PDF file");
-            return Results.InternalServerError(new PdfFileValidationResponse
-            {
-                ErrorCode = ErrorCode.InvalidRequest,
-                ErrorMessage = $"Failed to process the uploaded file. Error: {ex.Message}"
-            });
+            return ApiResults.Error<PdfFileValidationResponse>(ErrorCode.InternalServerError, ErrorMessages.ProcessingFailed);
         }
     }
 
@@ -156,18 +152,13 @@ public static class PdfEndpoints
     {
         ILogger logger = loggerFactory.CreateLogger(nameof(ExtractZuGFeRDXmlHandler));
         if (!request.HasFormContentType)
-            return Results.BadRequest(new ExtractXmlFromPdfResponse
-            {
-                ErrorCode = ErrorCode.InvalidRequest,
-                ErrorMessage = "The request content type must be 'multipart/form-data'."
-            });
+            return ApiResults.Error<ExtractXmlFromPdfResponse>(ErrorCode.InvalidRequest, ErrorMessages.MultipartFormDataRequired);
+
+        if (uploadedFile?.File is null)
+            return ApiResults.Error<ExtractXmlFromPdfResponse>(ErrorCode.InvalidRequest, ErrorMessages.FileMissing);
 
         if (!await FileTypeValidator.IsPdfAsync(uploadedFile.File, cancellationToken))
-            return Results.BadRequest(new ExtractXmlFromPdfResponse
-            {
-                ErrorCode = ErrorCode.InvalidFileFormat,
-                ErrorMessage = "The uploaded file is not a valid PDF file."
-            });
+            return ApiResults.Error<ExtractXmlFromPdfResponse>(ErrorCode.InvalidFileFormat, ErrorMessages.NotPdfFile);
 
         string? outputXml = null;
 
@@ -179,36 +170,27 @@ public static class PdfEndpoints
 
             MustangCliResult mustangCliResult = await mustangCliService.ExtractXmlAsync(temporaryFile.FilePath, outputXml, cancellationToken);
 
-            if (mustangCliResult.ProcessStartFailed)
-            {
-                return Results.BadRequest(new ExtractXmlFromPdfResponse
-                {
-                    ErrorCode = ErrorCode.InternalServerError,
-                    ErrorMessage = mustangCliResult.ErrorMessage
-                });
-            }
+            if (mustangCliResult.ErrorCode != ErrorCode.Success)
+                return ApiResults.MustangFailure<ExtractXmlFromPdfResponse>(mustangCliResult);
 
-            int statusCode = StatusCodes.Status400BadRequest;
-            if (mustangCliResult.ExitCode == 0)
-                statusCode = StatusCodes.Status200OK;
+            // Mustang CLI exits with code 0 and does not create the output file when the PDF has no embedded invoice.
+            string? xml = File.Exists(outputXml)
+                ? await File.ReadAllTextAsync(outputXml, cancellationToken)
+                : null;
+
+            if (string.IsNullOrWhiteSpace(xml))
+                return ApiResults.Error<ExtractXmlFromPdfResponse>(ErrorCode.XmlDataNotFound, ErrorMessages.EmbeddedXmlNotFound, ApiResults.GetDiagnostics(mustangCliResult));
 
             return Results.Json(new ExtractXmlFromPdfResponse
             {
-                ErrorCode = (ErrorCode)mustangCliResult.ExitCode,
-                DiagnosticsErrorMessage = mustangCliResult.ExitCode != (int)ErrorCode.Success ? mustangCliResult.StandardError : null,
-                Xml = mustangCliResult.ExitCode == 0 && File.Exists(outputXml)
-                    ? await File.ReadAllTextAsync(outputXml, cancellationToken)
-                    : null,
-            }, statusCode: statusCode);
+                ErrorCode = ErrorCode.Success,
+                Xml = xml
+            });
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
             logger.LogError(ex, "Failed to extract XML from ZuGFeRD PDF file");
-            return Results.InternalServerError(new ExtractXmlFromPdfResponse
-            {
-                ErrorCode = ErrorCode.InvalidRequest,
-                ErrorMessage = $"Failed to process the uploaded file. Error: {ex.Message}"
-            });
+            return ApiResults.Error<ExtractXmlFromPdfResponse>(ErrorCode.InternalServerError, ErrorMessages.ProcessingFailed);
         }
         finally
         {

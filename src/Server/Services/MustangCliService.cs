@@ -1,6 +1,5 @@
+using System.ComponentModel;
 using System.Diagnostics;
-
-using Docentric.EInvoice.Validator.RestServer.Contracts;
 
 namespace Docentric.EInvoice.Validator.RestServer.Services;
 
@@ -33,6 +32,7 @@ public sealed class MustangCliService(ILogger<MustangCliService> logger)
     /// <param name="sourceFilePath">The path to the PDF file to validate.</param>
     /// <param name="cancellationToken">The cancellation token for managing task cancellation.</param>
     /// <returns>A <see cref="MustangCliResult"/> containing validation results.</returns>
+    /// <exception cref="OperationCanceledException">Thrown when <paramref name="cancellationToken"/> is canceled. The Java process is stopped first.</exception>
     public Task<MustangCliResult> ValidateAsync(string sourceFilePath, CancellationToken cancellationToken)
         => ExecuteAsync("validate", ["--source", sourceFilePath], cancellationToken);
 
@@ -43,6 +43,7 @@ public sealed class MustangCliService(ILogger<MustangCliService> logger)
     /// <param name="outputFilePath">The path where the extracted XML should be saved.</param>
     /// <param name="cancellationToken">The cancellation token for managing task cancellation.</param>
     /// <returns>A <see cref="MustangCliResult"/> containing extraction results.</returns>
+    /// <exception cref="OperationCanceledException">Thrown when <paramref name="cancellationToken"/> is canceled. The Java process is stopped first.</exception>
     public Task<MustangCliResult> ExtractXmlAsync(string sourceFilePath, string outputFilePath, CancellationToken cancellationToken)
         => ExecuteAsync("extract", ["--source", sourceFilePath, "--out", outputFilePath], cancellationToken);
 
@@ -54,6 +55,7 @@ public sealed class MustangCliService(ILogger<MustangCliService> logger)
     /// <param name="language">The output language (en, fr or de). Falls back to <see cref="DefaultLanguage"/> when null or empty.</param>
     /// <param name="cancellationToken">The cancellation token for managing task cancellation.</param>
     /// <returns>A <see cref="MustangCliResult"/> containing conversion results.</returns>
+    /// <exception cref="OperationCanceledException">Thrown when <paramref name="cancellationToken"/> is canceled. The Java process is stopped first.</exception>
     /// <remarks>
     /// The language is always passed explicitly, because Mustang CLI otherwise prompts for it on stdin and blocks.
     /// </remarks>
@@ -93,12 +95,14 @@ public sealed class MustangCliService(ILogger<MustangCliService> logger)
     /// <param name="additionalArguments">Additional command-line arguments to pass to Mustang CLI.</param>
     /// <param name="cancellationToken">The cancellation token for managing task cancellation.</param>
     /// <returns>A <see cref="MustangCliResult"/> containing the exit code, stdout, and stderr.</returns>
+    /// <exception cref="OperationCanceledException">Thrown when <paramref name="cancellationToken"/> is canceled. The Java process is stopped first.</exception>
     private async Task<MustangCliResult> ExecuteAsync(string action, string[] additionalArguments, CancellationToken cancellationToken)
     {
         string? mustangJarFile = MustangJarLocator.FindJarFileName(AppContext.BaseDirectory);
 
         if (mustangJarFile is null)
         {
+            logger.LogError("Mustang CLI jar file was not found (action: {Action}).", action);
             return MustangCliResult.Failed($"Mustang CLI jar file was not found (action: {action}).");
         }
 
@@ -127,45 +131,60 @@ public sealed class MustangCliService(ILogger<MustangCliService> logger)
             processStartInfo.ArgumentList.Add(arg);
         }
 
-        using var process = Process.Start(processStartInfo);
-
-        if (process == null)
+        Process? process;
+        try
         {
+            process = Process.Start(processStartInfo);
+        }
+        catch (Win32Exception ex)
+        {
+            // Thrown when the Java executable does not exist or cannot be run.
+            logger.LogError(ex, "Failed to start the Java process for Mustang CLI (action: {Action}).", action);
             return MustangCliResult.Failed($"Failed to start Java process with Mustang CLI (action: {action}).");
         }
 
-        // Read both streams concurrently to avoid deadlock
-        Task<string> stdoutTask = process.StandardOutput.ReadToEndAsync(cancellationToken);
-        Task<string> stderrTask = process.StandardError.ReadToEndAsync(cancellationToken);
-
-        try
+        using (process)
         {
-            // Wait for both reads to complete
-            await Task.WhenAll(stdoutTask, stderrTask);
-            string stdout = await stdoutTask;
-            string stderr = await stderrTask;
-
-            await process.WaitForExitAsync(cancellationToken);
-
-            return new MustangCliResult
+            if (process == null)
             {
-                ExitCode = process.ExitCode,
-                StandardOutput = stdout,
-                StandardError = stderr
-            };
-        }
-        catch (OperationCanceledException oce)
-        {
-            logger.LogError(oce, "Operation was cancelled.");
-            if (process.HasExited == false)
-                process.Kill(entireProcessTree: true);
+                logger.LogError("The Java process for Mustang CLI did not start (action: {Action}).", action);
+                return MustangCliResult.Failed($"Failed to start Java process with Mustang CLI (action: {action}).");
+            }
 
-            return new MustangCliResult
+            // Read both streams concurrently to avoid deadlock
+            Task<string> stdoutTask = process.StandardOutput.ReadToEndAsync(cancellationToken);
+            Task<string> stderrTask = process.StandardError.ReadToEndAsync(cancellationToken);
+
+            try
             {
-                ExitCode = (int)ErrorCode.ProcessingTimeout,
-                StandardOutput = string.Empty,
-                StandardError = string.Empty
-            };
+                // Wait for both reads to complete
+                await Task.WhenAll(stdoutTask, stderrTask);
+                string stdout = await stdoutTask;
+                string stderr = await stderrTask;
+
+                await process.WaitForExitAsync(cancellationToken);
+
+                if (process.ExitCode != 0)
+                {
+                    logger.LogInformation("Mustang CLI action {Action} finished with exit code {ExitCode}. Standard error: {StandardError}", action, process.ExitCode, stderr);
+                }
+
+                return new MustangCliResult
+                {
+                    ExitCode = process.ExitCode,
+                    StandardOutput = stdout,
+                    StandardError = stderr
+                };
+            }
+            catch (OperationCanceledException)
+            {
+                // Cancellation is expected when a request times out, the client disconnects or the application stops.
+                logger.LogInformation("Mustang CLI action {Action} was canceled.", action);
+                if (!process.HasExited)
+                    process.Kill(entireProcessTree: true);
+
+                throw;
+            }
         }
     }
 }

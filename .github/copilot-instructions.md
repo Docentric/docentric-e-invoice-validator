@@ -1,8 +1,8 @@
 # Copilot Instructions
 
-All general project rules (layout, code style, branching, commits, pull requests, tests, frontend, build, pipelines, GitHub access, dependency security) are in [`AGENTS.md`](../AGENTS.md) at the repository root. Follow them. Do not duplicate them here.
+All general project rules (layout, code style, branching, commits, pull requests, tests, frontend, build, pipelines, GitHub access, dependency security, writing) are in [`AGENTS.md`](../AGENTS.md) at the repository root. Follow them. Do not duplicate them here.
 
-Reusable workflows are skills in `.claude/skills/` (invoke with `/<name>`).
+Reusable workflows are skills in `.claude/skills/` (invoke with `/<name>`). Apply the `doc-avoid-writing-slop` skill to every text that you write or edit (see "Writing" in `AGENTS.md`).
 
 ## Code Review
 
@@ -18,8 +18,10 @@ Checklist:
 - **Dependencies:** new packages justified; `package-lock.json` committed with `package.json`; no suppressed audit warnings.
 - **Pipeline:** workflow changes keep SHA-pinned actions, least-privilege permissions and `env:`-passed untrusted values.
 - **Generated files:** no manual edits to `wwwroot/assets/*`, `*.g.cs` or the Mustang JAR (outside a dedicated upgrade).
+- **Writing:** new or changed comments, XML documentation, documents, UI strings, error and log messages, and the PR title and description follow the `doc-avoid-writing-slop` skill and contain no hard ban (see "Writing" in `AGENTS.md`). No edits to the copied skill in `.claude/skills/doc-avoid-writing-slop/` outside a dedicated update.
 
 Review etiquette:
 - Prefix non-blocking remarks with `nit:`; explain the *why* and suggest a concrete fix.
+- Write review comments according to the `doc-avoid-writing-slop` skill.
 - Do not approve while CI is failing or blocking comments are unresolved.
 - Authors address feedback with follow-up commits and resolve threads once fixed.

@@ -1,4 +1,3 @@
-using Docentric.EInvoice.Validator.RestServer.Contracts;
 using Docentric.EInvoice.Validator.RestServer.Services;
 
 using Microsoft.Extensions.Logging.Abstractions;
@@ -59,18 +58,16 @@ public class MustangCliServiceTests
     }
 
     /// <summary>
-    /// Verifies that a canceled validation returns the ProcessingTimeout exit code.
+    /// Verifies that a canceled validation throws an <see cref="OperationCanceledException"/>, so the request timeout middleware can return 408.
     /// </summary>
     [Fact]
-    public async Task WhenCancellationIsRequestedThenValidateReturnsProcessingTimeout()
+    public async Task WhenCancellationIsRequestedThenValidateThrowsOperationCanceledException()
     {
         Assert.SkipUnless(JavaTestHelper.IsJavaInstalled, JavaTestHelper.SkipReason);
         using CancellationTokenSource cts = new();
         await cts.CancelAsync();
 
-        MustangCliResult result = await _service.ValidateAsync("missing.pdf", cts.Token);
-
-        Assert.Equal((int)ErrorCode.ProcessingTimeout, result.ExitCode);
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => _service.ValidateAsync("missing.pdf", cts.Token));
     }
 
     /// <summary>

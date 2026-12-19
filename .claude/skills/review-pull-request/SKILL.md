@@ -5,7 +5,7 @@ argument-hint: "[PR number]"
 ---
 Review the pull request given as the argument (ask for the number if missing) using the GitHub MCP tools (details, diff, files, check runs, existing review comments).
 
-Apply the "Code Review" checklist in `.github/copilot-instructions.md`.
+Apply the "Code Review" checklist in `.github/copilot-instructions.md`. Review new or changed text (comments, XML documentation, documents, UI strings, error and log messages, PR title and description) with the `doc-avoid-writing-slop` skill in review mode and use its rule IDs.
 
 Output:
 1. Short summary of the change.

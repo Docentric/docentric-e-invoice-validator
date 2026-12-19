@@ -10,6 +10,7 @@ const PROTECTED_FILES = [
   { pattern: /\.g\.cs$/i, reason: "*.g.cs files are generated. Change the generator input instead." },
   { pattern: /(^|\/)Mustang-CLI-[^/]*\.jar$/i, reason: "The Mustang CLI JAR is replaced only in a dedicated dependency upgrade (use the upgrade-dependency skill)." },
   { pattern: /(^|\/)\.env(\.[^/]*)?$/i, reason: "Environment files may contain secrets and must not be edited by the agent." },
+  { pattern: /(^|\/)\.claude\/skills\/doc-avoid-writing-slop\//i, reason: "This skill is a copy from the Docentric.Skills repository. Propose the change there and replace the whole folder in a dedicated update (see Writing in AGENTS.md)." },
 ];
 
 const MAIN_BRANCH = /(?<![\w/-])(?:refs\/heads\/)?main(?![\w-])/;

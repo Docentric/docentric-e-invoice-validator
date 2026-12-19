@@ -1,5 +1,6 @@
 using System.ComponentModel;
-using System.Xml.Linq;
+using System.Globalization;
+using System.Xml;
 
 using Docentric.EInvoice.Validator.RestServer.Configuration;
 using Docentric.EInvoice.Validator.RestServer.Contracts;
@@ -29,22 +30,28 @@ public static class XmlEndpoints
 
         group.MapPost("/validate", ValidateXmlHandler)
             .WithSummary("Validates a Factur-X or UBL XML file")
-            .WithDescription("Validates the uploaded Factur-X or UBL XML invoice with Mustang CLI and returns the validation report.")
+            .WithDescription("Validates the uploaded Factur-X or UBL XML invoice with Mustang CLI and returns the validation report. When the validation completes, the endpoint returns 200 with errorCode Success, and isValid shows the result, also for an invoice with validation errors. When the file cannot be validated as an e-invoice, the endpoint returns 400 with the error code of the problem. The HTTP status code always agrees with errorCode.")
             .Accepts<FileUploadRequest>("multipart/form-data")
             .DisableAntiforgery()
             .Produces<FileValidationResponse>(StatusCodes.Status200OK, "application/json")
             .Produces<FileValidationResponse>(StatusCodes.Status400BadRequest, "application/json")
-            .Produces(StatusCodes.Status408RequestTimeout)
+            .Produces<BaseFileOperationResponse>(StatusCodes.Status408RequestTimeout, "application/json")
+            .Produces<BaseFileOperationResponse>(StatusCodes.Status413PayloadTooLarge, "application/json")
+            .Produces<BaseFileOperationResponse>(StatusCodes.Status415UnsupportedMediaType, "application/json")
+            .Produces<FileValidationResponse>(StatusCodes.Status500InternalServerError, "application/json")
             .WithRequestTimeout(Constants.RequestTimeouts.LongRunningPolicy);
 
         group.MapPost("/convert-to-pdf", ConvertXmlToPdfHandler)
             .WithSummary("Converts a Factur-X or UBL XML file to PDF")
-            .WithDescription("Converts the uploaded Factur-X or UBL XML invoice to a human-readable PDF using Mustang CLI. The optional language query parameter selects the output language.")
+            .WithDescription("Converts the uploaded Factur-X or UBL XML invoice to a human-readable PDF using Mustang CLI. The optional language query parameter selects the output language. The HTTP status code always agrees with errorCode.")
             .Accepts<FileUploadRequest>("multipart/form-data")
             .DisableAntiforgery()
             .Produces<ConvertXmlToPdfResponse>(StatusCodes.Status200OK, "application/json")
             .Produces<ConvertXmlToPdfResponse>(StatusCodes.Status400BadRequest, "application/json")
-            .Produces(StatusCodes.Status408RequestTimeout)
+            .Produces<BaseFileOperationResponse>(StatusCodes.Status408RequestTimeout, "application/json")
+            .Produces<BaseFileOperationResponse>(StatusCodes.Status413PayloadTooLarge, "application/json")
+            .Produces<BaseFileOperationResponse>(StatusCodes.Status415UnsupportedMediaType, "application/json")
+            .Produces<ConvertXmlToPdfResponse>(StatusCodes.Status500InternalServerError, "application/json")
             .WithRequestTimeout(Constants.RequestTimeouts.LongRunningPolicy);
 
         return endpoints;
@@ -70,18 +77,13 @@ public static class XmlEndpoints
     {
         ILogger logger = loggerFactory.CreateLogger(nameof(XmlEndpoints));
         if (!request.HasFormContentType)
-            return Results.BadRequest(new FileValidationResponse
-            {
-                ErrorCode = ErrorCode.InvalidRequest,
-                ErrorMessage = "The request content type must be 'multipart/form-data'."
-            });
+            return ApiResults.Error<FileValidationResponse>(ErrorCode.InvalidRequest, ErrorMessages.MultipartFormDataRequired);
+
+        if (uploadedFile?.File is null)
+            return ApiResults.Error<FileValidationResponse>(ErrorCode.InvalidRequest, ErrorMessages.FileMissing);
 
         if (!await FileTypeValidator.IsXmlAsync(uploadedFile.File, cancellationToken))
-            return Results.BadRequest(new FileValidationResponse
-            {
-                ErrorCode = ErrorCode.InvalidFileFormat,
-                ErrorMessage = "The uploaded file is not a valid XML file."
-            });
+            return ApiResults.Error<FileValidationResponse>(ErrorCode.InvalidFileFormat, ErrorMessages.NotXmlFile);
 
         try
         {
@@ -89,46 +91,40 @@ public static class XmlEndpoints
 
             MustangCliResult mustangCliResult = await mustangCliService.ValidateAsync(temporaryFile.FilePath, cancellationToken);
 
-            if (mustangCliResult.ProcessStartFailed)
-            {
-                return Results.BadRequest(new FileValidationResponse
-                {
-                    ErrorCode = ErrorCode.InternalServerError,
-                    ErrorMessage = mustangCliResult.ErrorMessage
-                });
-            }
+            // Mustang CLI exits with -1 also for an invoice with validation errors, so ExecutionError is a completed validation.
+            if (mustangCliResult.ErrorCode is not (ErrorCode.Success or ErrorCode.ExecutionError))
+                return ApiResults.MustangFailure<FileValidationResponse>(mustangCliResult);
 
-            string status = "unknown";
+            string report = mustangCliResult.StandardOutput;
+            MustangValidationStatuses statuses;
+            ErrorCode? inputError;
             try
             {
-                status = MustangValidationReportParser.Parse(mustangCliResult.StandardOutput).Overall;
+                statuses = MustangValidationReportParser.Parse(report);
+                inputError = MustangValidationReportParser.FindInputError(report);
             }
-            catch (Exception ex)
+            catch (XmlException ex)
             {
-                /* keep status=unknown on parse issues */
                 logger.LogError(ex, "Failed to parse Mustang CLI XML output");
+                return ApiResults.UnreadableReport<FileValidationResponse>(mustangCliResult);
             }
 
-            int statusCode = StatusCodes.Status400BadRequest;
-            if (mustangCliResult.ExitCode == (int)ErrorCode.Success)
-                statusCode = StatusCodes.Status200OK;
+            if (string.IsNullOrWhiteSpace(report))
+                return ApiResults.UnreadableReport<FileValidationResponse>(mustangCliResult);
 
+            ErrorCode errorCode = inputError ?? ErrorCode.Success;
             return Results.Json(new FileValidationResponse
             {
-                ErrorCode = (ErrorCode)mustangCliResult.ExitCode,
-                IsValid = status == "valid",
-                ValidationReport = mustangCliResult.StandardOutput,
-                DiagnosticsErrorMessage = mustangCliResult.ExitCode != (int)ErrorCode.Success ? mustangCliResult.StandardError : null
-            }, statusCode: statusCode);
+                ErrorCode = errorCode,
+                IsValid = errorCode == ErrorCode.Success && statuses.Overall == "valid",
+                ValidationReport = report,
+                DiagnosticsErrorMessage = errorCode != ErrorCode.Success ? ApiResults.GetDiagnostics(mustangCliResult) : null
+            }, statusCode: errorCode.ToHttpStatusCode());
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            logger.LogError(ex, "Failed to process the uploaded file.");
-            return Results.BadRequest(new FileValidationResponse
-            {
-                ErrorCode = ErrorCode.InvalidRequest,
-                ErrorMessage = $"Failed to process the uploaded file. Error: {ex.Message}"
-            });
+            logger.LogError(ex, "Failed to validate the uploaded XML file.");
+            return ApiResults.Error<FileValidationResponse>(ErrorCode.InternalServerError, ErrorMessages.ProcessingFailed);
         }
     }
 
@@ -153,25 +149,18 @@ public static class XmlEndpoints
     {
         ILogger logger = loggerFactory.CreateLogger(nameof(XmlEndpoints));
         if (!request.HasFormContentType)
-            return Results.BadRequest(new ConvertXmlToPdfResponse
-            {
-                ErrorCode = ErrorCode.InvalidRequest,
-                ErrorMessage = "The request content type must be 'multipart/form-data'."
-            });
+            return ApiResults.Error<ConvertXmlToPdfResponse>(ErrorCode.InvalidRequest, ErrorMessages.MultipartFormDataRequired);
 
         if (!string.IsNullOrWhiteSpace(language) && !MustangCliService.SupportedLanguages.Contains(language))
-            return Results.BadRequest(new ConvertXmlToPdfResponse
-            {
-                ErrorCode = ErrorCode.InvalidRequest,
-                ErrorMessage = $"The language '{language}' is not supported. Supported languages: {string.Join(", ", MustangCliService.SupportedLanguages)}."
-            });
+            return ApiResults.Error<ConvertXmlToPdfResponse>(
+                ErrorCode.InvalidRequest,
+                string.Format(CultureInfo.InvariantCulture, ErrorMessages.UnsupportedLanguageFormat, language, string.Join(", ", MustangCliService.SupportedLanguages)));
+
+        if (uploadedFile?.File is null)
+            return ApiResults.Error<ConvertXmlToPdfResponse>(ErrorCode.InvalidRequest, ErrorMessages.FileMissing);
 
         if (!await FileTypeValidator.IsXmlAsync(uploadedFile.File, cancellationToken))
-            return Results.BadRequest(new ConvertXmlToPdfResponse
-            {
-                ErrorCode = ErrorCode.InvalidFileFormat,
-                ErrorMessage = "The uploaded file is not a valid XML file."
-            });
+            return ApiResults.Error<ConvertXmlToPdfResponse>(ErrorCode.InvalidFileFormat, ErrorMessages.NotXmlFile);
 
         string? outputPdf = null;
 
@@ -183,36 +172,25 @@ public static class XmlEndpoints
 
             MustangCliResult mustangCliResult = await mustangCliService.ConvertXmlToPdfAsync(temporaryFile.FilePath, outputPdf, language, cancellationToken);
 
-            if (mustangCliResult.ProcessStartFailed)
-            {
-                return Results.BadRequest(new ConvertXmlToPdfResponse
-                {
-                    ErrorCode = ErrorCode.InternalServerError,
-                    ErrorMessage = mustangCliResult.ErrorMessage
-                });
-            }
+            if (mustangCliResult.ErrorCode != ErrorCode.Success)
+                return ApiResults.MustangFailure<ConvertXmlToPdfResponse>(mustangCliResult);
 
-            int statusCode = StatusCodes.Status400BadRequest;
-            if (mustangCliResult.ExitCode == 0)
-                statusCode = StatusCodes.Status200OK;
+            if (!File.Exists(outputPdf))
+            {
+                logger.LogError("Mustang CLI finished without an error, but did not create the PDF file.");
+                return ApiResults.Error<ConvertXmlToPdfResponse>(ErrorCode.UnknownError, ErrorMessages.MustangUnexpectedResult, ApiResults.GetDiagnostics(mustangCliResult));
+            }
 
             return Results.Json(new ConvertXmlToPdfResponse
             {
-                ErrorCode = (ErrorCode)mustangCliResult.ExitCode,
-                DiagnosticsErrorMessage = mustangCliResult.ExitCode != (int)ErrorCode.Success ? mustangCliResult.StandardError : null,
-                Pdf = mustangCliResult.ExitCode == 0 && File.Exists(outputPdf)
-                    ? await File.ReadAllBytesAsync(outputPdf, cancellationToken)
-                    : null,
-            }, statusCode: statusCode);
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "Failed to process the uploaded file.");
-            return Results.BadRequest(new ConvertXmlToPdfResponse
-            {
-                ErrorCode = ErrorCode.InvalidRequest,
-                ErrorMessage = $"Failed to process the uploaded file. Error: {ex.Message}"
+                ErrorCode = ErrorCode.Success,
+                Pdf = await File.ReadAllBytesAsync(outputPdf, cancellationToken)
             });
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogError(ex, "Failed to convert the uploaded XML file to PDF.");
+            return ApiResults.Error<ConvertXmlToPdfResponse>(ErrorCode.InternalServerError, ErrorMessages.ProcessingFailed);
         }
         finally
         {

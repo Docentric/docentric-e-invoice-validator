@@ -1,5 +1,6 @@
 using System.Xml;
 
+using Docentric.EInvoice.Validator.RestServer.Contracts;
 using Docentric.EInvoice.Validator.RestServer.Services;
 
 namespace Docentric.EInvoice.Validator.RestServer.Tests.Services;
@@ -151,4 +152,77 @@ public class MustangValidationReportParserTests
     /// </summary>
     [Fact]
     public void WhenReportIsMalformedThenXmlExceptionIsThrown() => Assert.ThrowsAny<XmlException>(() => MustangValidationReportParser.Parse("<validation>"));
+
+    /// <summary>
+    /// Verifies that a Mustang error type that shows an input problem maps to the matching error code.
+    /// </summary>
+    /// <param name="type">The Mustang error type in the report.</param>
+    /// <param name="expected">The expected error code.</param>
+    [Theory]
+    [InlineData("1", ErrorCode.FileNotFound)]
+    [InlineData("3", ErrorCode.XmlDataNotFound)]
+    [InlineData("5", ErrorCode.InvalidFileFormat)]
+    [InlineData("7", ErrorCode.IoExceptionPdf)]
+    [InlineData("8", ErrorCode.InvalidFileFormat)]
+    [InlineData("9", ErrorCode.IoExceptionXml)]
+    [InlineData("20", ErrorCode.NotAPdf)]
+    public void WhenReportContainsInputErrorThenErrorCodeIsReturned(string type, ErrorCode expected)
+    {
+        ErrorCode? result = MustangValidationReportParser.FindInputError(
+            Report("invalid", null, "invalid", $"""<messages><error type="{type}">Message</error></messages>"""));
+
+        Assert.Equal(expected, result);
+    }
+
+    /// <summary>
+    /// Verifies that errors in the invoice content are not input errors.
+    /// </summary>
+    /// <param name="type">The Mustang error type in the report, or an attribute value that is not a number.</param>
+    [Theory]
+    [InlineData("4")]
+    [InlineData("18")]
+    [InlineData("24")]
+    [InlineData("")]
+    [InlineData("x")]
+    public void WhenReportContainsOnlyContentErrorsThenNoInputErrorIsReturned(string type)
+    {
+        ErrorCode? result = MustangValidationReportParser.FindInputError(
+            Report("invalid", null, "invalid", $"""<messages><error type="{type}">Message</error></messages>"""));
+
+        Assert.Null(result);
+    }
+
+    /// <summary>
+    /// Verifies that the first input error is returned when the report also contains content errors.
+    /// </summary>
+    [Fact]
+    public void WhenReportContainsContentAndInputErrorsThenFirstInputErrorIsReturned()
+    {
+        const string messages = """<messages><error type="4">Rule</error><error type="20">Not a PDF</error><error type="3">Root</error></messages>""";
+
+        ErrorCode? result = MustangValidationReportParser.FindInputError(Report("invalid", "invalid", null, messages));
+
+        Assert.Equal(ErrorCode.NotAPdf, result);
+    }
+
+    /// <summary>
+    /// Verifies that an empty report has no input error.
+    /// </summary>
+    /// <param name="report">The report text under test.</param>
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void WhenReportIsNullOrWhitespaceThenNoInputErrorIsReturned(string? report)
+    {
+        ErrorCode? result = MustangValidationReportParser.FindInputError(report);
+
+        Assert.Null(result);
+    }
+
+    /// <summary>
+    /// Verifies that a malformed report throws an XmlException when input errors are searched.
+    /// </summary>
+    [Fact]
+    public void WhenReportIsMalformedThenFindInputErrorThrowsXmlException() => Assert.ThrowsAny<XmlException>(() => MustangValidationReportParser.FindInputError("<validation>"));
 }
