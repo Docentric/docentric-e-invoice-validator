@@ -17,7 +17,7 @@ This project provides a simple, user-friendly interface for validating ZuGFeRD a
 
 ## Features
 
-- **Web UI**: Modern React-based interface for uploading and validating invoices
+- **Web UI**: Modern React-based interface in German and English for uploading and validating invoices
 - **REST API**: Programmatic access for automated testing and integration
 - **Multiple Formats**: Supports PDF (hybrid) and XML (Factur-X, UBL) e-invoice formats
 - **Extraction and Conversion**: Extracts embedded XML from PDF and converts XML to PDF
@@ -150,6 +150,10 @@ The application will be available at `http://localhost:18889`.
 ### Using Docker Compose
 
 `src/docker-compose.yml` publishes the service on a random free host port (`- "8080"`). Look up the port with `docker compose port e-invoice-validator 8080`. To pin a host port, change the mapping to `"<host-port>:8080"`.
+
+### Web UI language
+
+The web UI shows German or English text. It starts in the language of the browser, and the `EN` and `DE` buttons in the header switch between both. The selection is stored in the browser and reused on the next visit. To link to one language, add the query parameter `lang` to the address, for example `http://localhost:18889/?lang=de`. The validation report itself is the XML output of the Mustang CLI and is not translated.
 
 ## API Usage
 
