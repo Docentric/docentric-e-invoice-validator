@@ -18,6 +18,37 @@ public class PdfEndpointsTests(RestServerFactory factory) : IClassFixture<RestSe
         "3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 200]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n";
 
     /// <summary>
+    /// Verifies that validating a PDF without an embedded invoice returns 200 OK, because the validation completed.
+    /// </summary>
+    [Fact]
+    public async Task WhenPdfHasNoEmbeddedInvoiceThenValidateReturnsOk()
+    {
+        Assert.SkipUnless(JavaTestHelper.IsJavaInstalled, JavaTestHelper.SkipReason);
+        using HttpClient client = factory.CreateApiClient();
+        using MultipartFormDataContent form = MultipartContentFactory.CreateFile(PdfWithoutInvoice, "plain.pdf");
+
+        using HttpResponseMessage response = await client.PostAsync("/api/pdf/validate-zugferd", form, TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    /// <summary>
+    /// Verifies that validating a PDF without an embedded invoice reports it as not valid.
+    /// </summary>
+    [Fact]
+    public async Task WhenPdfHasNoEmbeddedInvoiceThenValidateReportsIsNotValid()
+    {
+        Assert.SkipUnless(JavaTestHelper.IsJavaInstalled, JavaTestHelper.SkipReason);
+        using HttpClient client = factory.CreateApiClient();
+        using MultipartFormDataContent form = MultipartContentFactory.CreateFile(PdfWithoutInvoice, "plain.pdf");
+
+        using HttpResponseMessage response = await client.PostAsync("/api/pdf/validate-zugferd", form, TestContext.Current.CancellationToken);
+        PdfFileValidationResponse? body = await response.Content.ReadFromJsonAsync<PdfFileValidationResponse>(TestContext.Current.CancellationToken);
+
+        Assert.False(body?.IsValid);
+    }
+
+    /// <summary>
     /// Verifies that extracting XML from a PDF without an embedded invoice returns 400 Bad Request.
     /// </summary>
     [Fact]

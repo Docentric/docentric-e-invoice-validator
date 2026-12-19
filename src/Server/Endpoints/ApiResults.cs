@@ -48,6 +48,21 @@ internal static class ApiResults
     }
 
     /// <summary>
+    /// Creates an error response for a Mustang CLI validation that did not write a readable report.
+    /// </summary>
+    /// <typeparam name="TResponse">The response type of the endpoint.</typeparam>
+    /// <param name="result">The Mustang CLI result.</param>
+    /// <returns>
+    /// A JSON result with <see cref="ErrorCode.UnknownError"/> when Mustang CLI reported success,
+    /// or with the error code of <paramref name="result"/> when it failed.
+    /// </returns>
+    internal static IResult UnreadableReport<TResponse>(MustangCliResult result)
+        where TResponse : BaseFileOperationResponse, new()
+        => result.ErrorCode == ErrorCode.Success
+            ? Error<TResponse>(ErrorCode.UnknownError, ErrorMessages.MustangUnexpectedResult, GetDiagnostics(result))
+            : MustangFailure<TResponse>(result);
+
+    /// <summary>
     /// Gets the diagnostics of a Mustang CLI result that the client can see.
     /// </summary>
     /// <param name="result">The Mustang CLI result.</param>

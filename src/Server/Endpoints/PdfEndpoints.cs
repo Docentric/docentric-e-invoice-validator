@@ -28,7 +28,7 @@ public static class PdfEndpoints
 
         group.MapPost("/validate-zugferd", ValidateZuGFeRDPdfHandler)
             .WithSummary("Validates a ZuGFeRD PDF file")
-            .WithDescription("Validates the uploaded ZuGFeRD or Factur-X PDF, including its embedded XML, with Mustang CLI and returns the validation report. The HTTP status code always agrees with errorCode.")
+            .WithDescription("Validates the uploaded ZuGFeRD or Factur-X PDF, including its embedded XML, with Mustang CLI and returns the validation report. When the validation completes, the endpoint returns 200 with errorCode Success, and isValid, isPdfValid, isXmlValid and isSignatureValid show the result, also for an invoice with validation errors. When the file cannot be validated as an e-invoice, the endpoint returns 400 with the error code of the problem. The HTTP status code always agrees with errorCode.")
             .Accepts<FileUploadRequest>("multipart/form-data")
             .DisableAntiforgery()
             .Produces<PdfFileValidationResponse>(StatusCodes.Status200OK, "application/json")
@@ -89,29 +89,38 @@ public static class PdfEndpoints
 
             MustangCliResult mustangCliResult = await mustangCliService.ValidateAsync(temporaryFile.FilePath, cancellationToken);
 
-            if (mustangCliResult.ProcessStartFailed)
+            // Mustang CLI exits with -1 also for an invoice with validation errors, so ExecutionError is a completed validation.
+            if (mustangCliResult.ErrorCode is not (ErrorCode.Success or ErrorCode.ExecutionError))
                 return ApiResults.MustangFailure<PdfFileValidationResponse>(mustangCliResult);
 
-            MustangValidationStatuses statuses = MustangValidationStatuses.Unknown;
+            string report = mustangCliResult.StandardOutput;
+            MustangValidationStatuses statuses;
+            ErrorCode? inputError;
             try
             {
-                statuses = MustangValidationReportParser.Parse(mustangCliResult.StandardOutput);
+                statuses = MustangValidationReportParser.Parse(report);
+                inputError = MustangValidationReportParser.FindInputError(report);
             }
             catch (XmlException ex)
             {
                 logger.LogError(ex, "Failed to parse Mustang CLI XML output");
+                return ApiResults.UnreadableReport<PdfFileValidationResponse>(mustangCliResult);
             }
 
-            ErrorCode errorCode = mustangCliResult.ErrorCode;
+            if (string.IsNullOrWhiteSpace(report))
+                return ApiResults.UnreadableReport<PdfFileValidationResponse>(mustangCliResult);
+
+            ErrorCode errorCode = inputError ?? ErrorCode.Success;
+            bool isCompleted = errorCode == ErrorCode.Success;
             var result = new PdfFileValidationResponse
             {
                 ErrorCode = errorCode,
-                IsValid = statuses.Overall == "valid",
-                IsPdfValid = statuses.Pdf == "valid",
-                IsXmlValid = statuses.Xml == "valid",
-                IsSignatureValid = statuses.Signature == "valid",
-                ValidationReport = mustangCliResult.StandardOutput,
-                DiagnosticsErrorMessage = errorCode != ErrorCode.Success ? ApiResults.GetDiagnostics(mustangCliResult) : null
+                IsValid = isCompleted && statuses.Overall == "valid",
+                IsPdfValid = isCompleted && statuses.Pdf == "valid",
+                IsXmlValid = isCompleted && statuses.Xml == "valid",
+                IsSignatureValid = isCompleted && statuses.Signature == "valid",
+                ValidationReport = report,
+                DiagnosticsErrorMessage = isCompleted ? null : ApiResults.GetDiagnostics(mustangCliResult)
             };
 
             return Results.Json(result, statusCode: errorCode.ToHttpStatusCode());
