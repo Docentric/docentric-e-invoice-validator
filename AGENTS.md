@@ -141,7 +141,7 @@ dotnet run --project src/Server/RestServer.csproj
 cd src/WebUI; npm install; npm run build
 ```
 
-- Prerequisites: .NET 10 SDK, Node.js 20+, JRE 11+, Docker (optional).
+- Prerequisites: .NET 10 SDK, Node.js 20+, JRE 11+, Docker (optional), Python 3.10+ (optional, for the writing scanner).
 - Docker: `src/docker-build.ps1`, `src/docker-run.ps1` (app on `http://localhost:18889`).
 - Before finishing a change: build succeeds without new warnings, tests pass, and docs are updated.
 
@@ -239,12 +239,13 @@ Reusable workflows live in `.claude/skills/<name>/SKILL.md` (same format for Cop
 | `document-public-members` | Add missing XML docs / TSDoc |
 | `security-check` | Run NuGet/npm audits and fix findings |
 | `upgrade-dependency` | Upgrade a package or Mustang CLI as a dedicated change |
+| `doc-avoid-writing-slop` | Write, rewrite and review text without filler, hype or formulaic phrasing; mandatory for all text (see "Writing") |
 
-Keep skills short, reference this file instead of repeating its rules, and update them when conventions change.
+Keep skills short, reference this file instead of repeating its rules, and update them when conventions change. `doc-avoid-writing-slop` is an exception: it is a copy of a shared Docentric skill and is not edited here.
 
 ## Maintaining This File
 
-This file is loaded into every agent session, so its size has a cost. Current size is about 290 lines (roughly 5,000 tokens).
+This file is loaded into every agent session, so its size has a cost. Current size is about 280 lines (roughly 5,300 tokens).
 
 - Budget: split the file when it exceeds about 350 lines or 7,000 tokens, or when a new section applies to only one area of the repository.
 - Do not add rules that `.editorconfig`, analyzers or CI already enforce. Prefer enforcing a rule mechanically over describing it here.
@@ -254,53 +255,19 @@ This file is loaded into every agent session, so its size has a cost. Current si
   3. Move "C# Code Style and Naming" and "Documentation of Public Members" into `.github/instructions/csharp.instructions.md` with `applyTo: "src/Server/**/*.cs"`.
   4. Move "Tests" and "Frontend" into scoped files with `applyTo` set to `src/Server.Tests/**` and `src/WebUI/**`.
 - Claude Code does not read `.github/instructions`. When a section is moved there, add an `@` import of the new file to `CLAUDE.md` or a path scoped file under `.claude/rules/`, so both tools keep the same rules.
-- Keep branching, commits, pull requests, build commands, writing style and general principles in this file, because they apply to every task.
+- Keep branching, commits, pull requests, build commands, writing rules and general principles in this file, because they apply to every task.
 
-## Writing Style
+## Writing
 
-Applies to everything written for people: chat answers, commit messages, PR descriptions, review comments, documentation and code comments. Write plainly, specifically and naturally. Prefer complete sentences over slogans, hype, pseudo profundity or dramatic copywriting. These rules override any default tendency toward punchy, inspirational, promotional or thought leadership writing. When in doubt, choose the less theatrical version.
+Apply the `doc-avoid-writing-slop` skill to every text that people read: chat answers, issue and PR descriptions, commit messages, review comments, documentation, README and other Markdown files, code comments, XML documentation and TSDoc, UI strings, and error and log messages. Almost every task in this repository produces some of this text, so load the skill at the start of each task.
 
-### Punctuation
+- Use the quick pass for short text with an obvious reader: commit messages, code comments, XML documentation, UI strings, error and log messages, and chat answers.
+- Use the full pass for issue descriptions, PR descriptions, README changes, `ErrorCode.Examples.md`, plans in `docs/plans/` and reviews. The full pass includes `references/anti-patterns.md` and the scanner.
+- Scanner (needs Python 3.10 or later): `python .claude/skills/doc-avoid-writing-slop/scripts/slop_scan.py <file-or-folder>`. A hit is a candidate to check in context, not an error.
+- Hard bans, which also apply when a tool cannot load the skill: the contrast formula ("It's not X. It's Y." and its variants), flattery, em and en dashes in prose, slogan fragments ("Faster. Smarter. Better.") and stock headings or teaser transitions ("Here's why", "Why X matters"). If a sentence sounds like a slogan or an ad headline, rewrite it as ordinary prose. <!-- slop-scan: ignore -->
+- Repository additions to the skill: use ASD-STE100 Simplified Technical English (see General Principles). Normal hyphens are allowed in compound words, branch names, CLI options and ranges. Do not use `--` as a dash.
 
-- Normal hyphens are allowed (compound words, branch names, CLI options, ranges written with a hyphen).
-- Do not use em dashes, en dashes or similar characters (horizontal bar, figure dash, minus sign used as a dash, `--` used as a dash) as punctuation or to join clauses. Use a comma, colon, parentheses or a new sentence instead.
-- Avoid unnecessary ALL CAPS and excessive rhetorical questions.
-
-### Hard bans
-
-Do not use the contrast formula "It's not X. It's Y." or close variants such as "This isn't X; it's Y.", "Not X, but Y.", "It goes beyond X. It is Y." and "X? No. Y.". Do not use repeated escalation such as "It's not an interview, it's a statement. It's not a statement, it's a revolution." Do not use this structure for emphasis, persuasion, summaries, transitions, headings or punchlines.
-
-### No hype or flattery
-
-- Do not use phrases like "Here is where it gets really interesting", "You have just asked the big question", "This changes everything", "This is the game changer", "This is the moment" or "You are thinking about this exactly the right way".
-- Do not call the user unusually insightful, unique, brave, visionary or exceptional unless there is a concrete reason.
-- Do not comment on the quality of the user's question.
-
-### Banned headings and transitions
-
-Avoid "Here is why", "Why X matters", "Reality Check" and "Uncomfortable Question". Use headings that name the topic, such as "Trade-offs", "Main constraint", "What changes in practice", "Risks", "Recommendation" or "Evidence".
-
-### No slogan fragments or corporate haiku
-
-- Do not write rhythmic sequences such as "One goal. One team. One winner." or "One team. One mindset."
-- Do not write three beat fragments for effect, such as "Faster. Smarter. Better." or "Build. Ship. Win."
-- Do not use the exchange formula ("Inputs down, scale up.", "Costs down, value up.").
-- Do not use grand metaphors built from a verb and an abstract noun ("Unlock the future.", "Navigate the journey.", "Transform the paradigm."). Name the actual action.
-- Do not use the dashboard formula ("Friction gone, growth found.", "Noise removed, clarity gained.").
-- Express any useful idea as a normal grammatical sentence, for example "This should save time without reducing quality."
-
-### Preferred style
-
-Prose should be direct, concrete, calm, specific, proportionate to the evidence and free of manufactured drama. Prefer ordinary sentence structure, precise verbs, concrete nouns, explicit trade-offs, measured claims, useful examples and direct answers. Avoid rhetorical inflation, motivational language, fake suspense, forced punchlines, repetitive cadence and poetic business jargon.
-
-### Rewrite rule
-
-Before sending a response, scan for formulaic phrasing. If a sentence sounds like a slogan, manifesto, keynote line, LinkedIn hook, ad headline or corporate poster, rewrite it as ordinary prose.
-
-- Instead of "It's not a feature. It's a platform." write "This feature is broad enough to function as a platform for several workflows."
-- Instead of "Friction gone, growth found." write "Removing this source of friction may make growth easier."
-- Instead of "One team. One mission. One standard." write "The team should align on a shared mission and a consistent standard."
-- Instead of "Here is why this matters." write "The main practical consequence is that deployment becomes cheaper and easier to maintain."
+`.claude/skills/doc-avoid-writing-slop/` is a copy of version 0.1.0 of the skill from the Docentric.Skills repository (`https://dev.azure.com/docentric/Docentric.Common/_git/Docentric.Skills`, folder `skills/doc-avoid-writing-slop/`). Do not edit the copy, because the next update replaces it. Propose changes in Docentric.Skills (see `references/continuous-improvement.md` in the skill). To update, replace the whole folder with the new release in a dedicated commit.
 
 ## Security and Performance
 

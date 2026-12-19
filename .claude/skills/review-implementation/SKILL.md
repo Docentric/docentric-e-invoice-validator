@@ -4,7 +4,7 @@ description: Review local uncommitted and unpushed changes against the Code Revi
 ---
 Review the uncommitted and unpushed changes on the current branch (diff against `main`).
 
-1. Apply the Code Review checklist in `.github/copilot-instructions.md`.
+1. Apply the Code Review checklist in `.github/copilot-instructions.md`. Review new or changed text (comments, XML documentation, documents, UI strings, error and log messages) with the `doc-avoid-writing-slop` skill in review mode and use its rule IDs.
 2. Run the build and tests; report failures.
 3. Report only actionable findings ordered by severity (security/correctness > contracts > tests > style), with a concrete fix for each.
 4. Fix findings the user approves.
