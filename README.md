@@ -271,7 +271,7 @@ docker pull docentric/e-invoice-validator:latest
    npm run dev
    ```
 
-   The frontend dev server runs on `http://localhost:53365` with hot reload enabled.
+   The frontend dev server runs on `http://localhost:5173` with hot reload enabled. It accepts connections from the local computer only.
 
 ### Running Tests
 

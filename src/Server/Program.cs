@@ -36,7 +36,7 @@ builder.Services.AddRequestTimeouts(options =>
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("DevSpa", policy =>
-        policy.WithOrigins("http://localhost:53365")
+        policy.WithOrigins("http://localhost:5173")
               .AllowAnyHeader()
               .AllowAnyMethod());
 });
