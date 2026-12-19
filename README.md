@@ -169,7 +169,45 @@ The API provides the following endpoints (all `POST` endpoints accept `multipart
 | `POST /api/xml/convert-to-pdf` | Converts a Factur-X or UBL XML file to PDF. Optional query parameter `language` (`en`, `fr` or `de`, default `en`) |
 | `GET /api/health` | Reports Java and Mustang CLI availability and versions |
 
-Error responses carry an `ErrorCode`; see [ErrorCode.Examples.md](src/Server/Contracts/ErrorCode.Examples.md). ReDoc is also available at `/api/docs/redoc`.
+ReDoc is also available at `/api/docs/redoc`.
+
+### Response Format
+
+All `/api` endpoints return JSON, also for errors. Every response contains these fields:
+
+| Field | Description |
+|-------|-------------|
+| `success` | `true` when `errorCode` is `Success`. |
+| `errorCode` | The name of an `ErrorCode` value, for example `Success`, `InvalidRequest` or `InvalidFileFormat`. See [ErrorCode.Examples.md](src/Server/Contracts/ErrorCode.Examples.md). |
+| `errorMessage` | A short description of the error. Empty when `success` is `true`. |
+| `diagnosticsErrorMessage` | The error output of the Mustang CLI when the file cannot be processed, otherwise `null`. The server removes Java stack frames and file paths from this text. |
+
+The validate endpoints also return `isValid` and `validationReport` (the XML report of the Mustang CLI). `POST /api/pdf/validate-zugferd` also returns `isPdfValid`, `isXmlValid` and `isSignatureValid`. `POST /api/pdf/extract-zugferd-xml` returns the XML in `xml`, and `POST /api/xml/convert-to-pdf` returns the PDF as a Base64 string in `pdf`.
+
+### Validation Results
+
+When the Mustang CLI completes a validation, the API returns HTTP 200 with `errorCode` `Success`, also when the invoice is not valid. Use `isValid` to get the result, and read `validationReport` to find the errors in the invoice.
+
+The API returns HTTP 400 when it cannot validate the file. In that case, `errorCode` identifies the problem, for example `InvalidFileFormat` (the file is not an e-invoice), `XmlDataNotFound` (the file contains no invoice XML) or `NotAPdf`. The response also contains the `validationReport` and the `diagnosticsErrorMessage`, and `isValid` is `false`.
+
+### HTTP Status Codes
+
+| Status | Cause | `errorCode` |
+|--------|-------|-------------|
+| 200 | The operation completed. | `Success` |
+| 400 | The request has no file, the file is empty or not of the expected type, or the Mustang CLI cannot process the file. | `InvalidRequest`, `ExecutionError` or a file error such as `InvalidFileFormat` |
+| 404 | The `/api` route does not exist. | `InvalidRequest` |
+| 405 | The route does not accept the HTTP method. | `InvalidRequest` |
+| 408 | The operation took longer than 300 seconds. | `ProcessingTimeout` |
+| 413 | The request is larger than 100 MB. | `InvalidRequest` |
+| 415 | The request is not `multipart/form-data`. | `InvalidRequest` |
+| 500 | An internal error occurred, or Java or the Mustang CLI is not available. | `InternalServerError` or `UnknownError` |
+
+Responses never contain stack traces or server file paths. The server writes the details to its log.
+
+### HTTPS Redirection
+
+The setting `Https:UseRedirection` (environment variable `Https__UseRedirection`) enables HTTPS redirection, and HSTS outside the Development environment. It is `false` in `appsettings.json` and in the Docker image, because these configurations have only an HTTP endpoint. It is `true` in `appsettings.Development.json`. Set it to `true` only when the server has an HTTPS endpoint.
 
 ## Architecture
 
