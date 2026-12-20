@@ -109,6 +109,10 @@ jobs:
       working-directory: src/WebUI
       run: npm run lint
 
+    - name: Type-check web UI
+      working-directory: src/WebUI
+      run: npm run typecheck
+
     # Build and test
     - name: Build solution
       run: dotnet build ${{ env.SOLUTION_PATH }} --configuration Release --no-restore /p:Version=${{ steps.is_release.outputs.version }} /p:TreatWarningsAsErrors=true
