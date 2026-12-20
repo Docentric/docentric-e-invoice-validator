@@ -190,7 +190,7 @@ The validate endpoints also return `isValid` and `validationReport` (the XML rep
 
 When the Mustang CLI completes a validation, the API returns HTTP 200 with `errorCode` `Success`, also when the invoice is not valid. Use `isValid` to get the result, and read `validationReport` to find the errors in the invoice.
 
-The API returns HTTP 400 when it cannot validate the file. In that case, `errorCode` identifies the problem, for example `InvalidFileFormat` (the file is not an e-invoice or the XML is malformed), `XmlDataNotFound` (the file contains no invoice XML, for example a PDF without an embedded invoice), `GenericXmlValidationException` (the Mustang CLI stopped the XML validation with an exception) or `NotAPdf`. The response also contains the `validationReport` and the `diagnosticsErrorMessage`, and `isValid` is `false`.
+The API returns HTTP 400 when it cannot validate the file. In that case, `errorCode` identifies the problem, for example `InvalidFileFormat` (the file is not an e-invoice or the XML is malformed), `XmlDataNotFound` (the file contains no invoice XML, for example a PDF without an embedded invoice), `GenericXmlValidationException` (the Mustang CLI stopped the XML validation with an exception) or `NotAPdf`. The response also contains the `validationReport` and the `diagnosticsErrorMessage`, and `isValid` is `false`. For `POST /api/pdf/validate-zugferd`, `isPdfValid`, `isXmlValid` and `isSignatureValid` show the section results of the report also in this case. For example, when the XML validation stops with an exception, `isPdfValid` can be `true`.
 
 ### HTTP Status Codes
 

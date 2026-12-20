@@ -204,4 +204,53 @@ public class PdfEndpointsTests(RestServerFactory factory) : IClassFixture<RestSe
 
         Assert.False(string.IsNullOrWhiteSpace(body?.Xml));
     }
+
+    /// <summary>
+    /// Verifies that validating a PDF for which the XML validation stops with an exception returns the
+    /// GenericXmlValidationException error code.
+    /// </summary>
+    [Fact]
+    public async Task WhenEmbeddedXmlValidationStopsWithExceptionThenErrorCodeIsGenericXmlValidationException()
+    {
+        Assert.SkipUnless(JavaTestHelper.IsJavaInstalled, JavaTestHelper.SkipReason);
+        using HttpClient client = factory.CreateApiClient();
+        using MultipartFormDataContent form = MultipartContentFactory.CreateFromPath(SampleFiles.ZugferdPdfWithXmlValidationExceptionPath);
+
+        using HttpResponseMessage response = await client.PostAsync("/api/pdf/validate-zugferd", form, TestContext.Current.CancellationToken);
+        PdfFileValidationResponse? body = await response.Content.ReadFromJsonAsync<PdfFileValidationResponse>(TestContext.Current.CancellationToken);
+
+        Assert.Equal(ErrorCode.GenericXmlValidationException, body?.ErrorCode);
+    }
+
+    /// <summary>
+    /// Verifies that the PDF section result is kept when the XML validation stops with an exception.
+    /// </summary>
+    [Fact]
+    public async Task WhenEmbeddedXmlValidationStopsWithExceptionThenPdfSectionIsValid()
+    {
+        Assert.SkipUnless(JavaTestHelper.IsJavaInstalled, JavaTestHelper.SkipReason);
+        using HttpClient client = factory.CreateApiClient();
+        using MultipartFormDataContent form = MultipartContentFactory.CreateFromPath(SampleFiles.ZugferdPdfWithXmlValidationExceptionPath);
+
+        using HttpResponseMessage response = await client.PostAsync("/api/pdf/validate-zugferd", form, TestContext.Current.CancellationToken);
+        PdfFileValidationResponse? body = await response.Content.ReadFromJsonAsync<PdfFileValidationResponse>(TestContext.Current.CancellationToken);
+
+        Assert.True(body?.IsPdfValid);
+    }
+
+    /// <summary>
+    /// Verifies that a PDF for which the XML validation stops with an exception is reported as not valid.
+    /// </summary>
+    [Fact]
+    public async Task WhenEmbeddedXmlValidationStopsWithExceptionThenIsValidIsFalse()
+    {
+        Assert.SkipUnless(JavaTestHelper.IsJavaInstalled, JavaTestHelper.SkipReason);
+        using HttpClient client = factory.CreateApiClient();
+        using MultipartFormDataContent form = MultipartContentFactory.CreateFromPath(SampleFiles.ZugferdPdfWithXmlValidationExceptionPath);
+
+        using HttpResponseMessage response = await client.PostAsync("/api/pdf/validate-zugferd", form, TestContext.Current.CancellationToken);
+        PdfFileValidationResponse? body = await response.Content.ReadFromJsonAsync<PdfFileValidationResponse>(TestContext.Current.CancellationToken);
+
+        Assert.False(body?.IsValid);
+    }
 }

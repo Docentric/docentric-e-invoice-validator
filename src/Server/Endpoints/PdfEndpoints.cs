@@ -29,7 +29,7 @@ public static class PdfEndpoints
 
         group.MapPost("/validate-zugferd", ValidateZuGFeRDPdfHandler)
             .WithSummary("Validates a ZuGFeRD PDF file")
-            .WithDescription("Validates the uploaded ZuGFeRD or Factur-X PDF, including its embedded XML, with Mustang CLI and returns the validation report. The server removes Java stack traces and file paths from the report. When the validation completes, the endpoint returns 200 with errorCode Success, and isValid, isPdfValid, isXmlValid and isSignatureValid show the result, also for an invoice with validation errors. When the file cannot be validated as an e-invoice, the endpoint returns 400 with the error code of the problem. The HTTP status code always agrees with errorCode.")
+            .WithDescription("Validates the uploaded ZuGFeRD or Factur-X PDF, including its embedded XML, with Mustang CLI and returns the validation report. The server removes Java stack traces and file paths from the report. When the validation completes, the endpoint returns 200 with errorCode Success, and isValid, isPdfValid, isXmlValid and isSignatureValid show the result, also for an invoice with validation errors. When the file cannot be validated as an e-invoice, the endpoint returns 400 with the error code of the problem, and isValid is false. isPdfValid, isXmlValid and isSignatureValid always show the section results of the report. The HTTP status code always agrees with errorCode.")
             .Accepts<FileUploadRequest>("multipart/form-data")
             .DisableAntiforgery()
             .Produces<PdfFileValidationResponse>(StatusCodes.Status200OK, "application/json")
@@ -121,10 +121,12 @@ public static class PdfEndpoints
             var result = new PdfFileValidationResponse
             {
                 ErrorCode = errorCode,
+                // An input error stops the validation, so the overall result cannot be valid. The section
+                // results stay, because a section that Mustang CLI completed is still correct.
                 IsValid = isCompleted && statuses.Overall == "valid",
-                IsPdfValid = isCompleted && statuses.Pdf == "valid",
-                IsXmlValid = isCompleted && statuses.Xml == "valid",
-                IsSignatureValid = isCompleted && statuses.Signature == "valid",
+                IsPdfValid = statuses.Pdf == "valid",
+                IsXmlValid = statuses.Xml == "valid",
+                IsSignatureValid = statuses.Signature == "valid",
                 ValidationReport = sanitizedReport,
                 DiagnosticsErrorMessage = isCompleted ? null : ApiResults.GetDiagnostics(mustangCliResult)
             };
