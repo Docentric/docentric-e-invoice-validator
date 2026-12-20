@@ -17,7 +17,7 @@ This project provides a simple, user-friendly interface for validating ZuGFeRD a
 
 ## Features
 
-- **Web UI**: Modern React-based interface for uploading and validating invoices
+- **Web UI**: Modern React-based interface for uploading and validating invoices, in English and German
 - **REST API**: Programmatic access for automated testing and integration
 - **Multiple Formats**: Supports PDF (hybrid) and XML (Factur-X, UBL) e-invoice formats
 - **Extraction and Conversion**: Extracts embedded XML from PDF and converts XML to PDF
@@ -240,6 +240,24 @@ React SPA that:
 - Displays validation results
 - Calls the REST API
 - Built into static assets served from `Server/wwwroot` in production
+
+#### Web UI language
+
+The web UI is available in English and German. It uses [i18next](https://www.i18next.com/) with [react-i18next](https://react.i18next.com/) and [i18next-browser-languagedetector](https://github.com/i18next/i18next-browser-languageDetector). The web UI selects the language in this order:
+
+1. The URL query parameter `lang`, for example `http://localhost:18889/?lang=de`.
+2. The language that the user selected with the **EN** / **DE** switch in the page header. The browser keeps this selection in its local storage.
+3. The language of the browser.
+4. English, when none of these gives a supported language.
+
+The texts are in `src/WebUI/src/locales/en.json` and `de.json`. The English file defines the keys. `npm run typecheck` fails when the code uses a key that is not in `en.json`, or when a key is in only one of the two files. Product names, license texts, the validation report and the error messages from the server (`errorMessage`) stay in English.
+
+To add a language:
+
+1. Copy `en.json` to `<code>.json` in `src/WebUI/src/locales` and translate the values. Do not change the keys or the `{{placeholders}}`.
+2. In `src/WebUI/src/i18n/index.ts`, add the code to `supportedLanguages` and `languageNames`, and add the file to `resources`.
+3. In `src/WebUI/src/i18n/localeKeyCheck.ts`, add the key checks for the new file.
+4. Run `npm run typecheck`, `npm run lint` and `npm run build` in `src/WebUI`.
 
 ### Docker Image
 The Docker image bundles:
