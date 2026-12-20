@@ -416,7 +416,7 @@ const Index = () => {
           <p className="mt-2 text-muted-foreground">
             A lightweight REST API wrapper around the <a href="https://github.com/Docentric/Mustang-CLI" target="_blank"
               rel="noopener noreferrer">Mustang-Project CLI</a> for
-            validating ZuGFeRD, Factur-X and UBL documents. Fast, reliable, and easy to integrate.
+            validating ZuGFeRD, Factur-X and UBL documents.
           </p>
           <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
             <div className="flex items-center gap-2">
