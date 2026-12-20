@@ -187,4 +187,72 @@ public class MustangReportSanitizerTests
 
         Assert.Same(ReportWithoutServerDetails, sanitized);
     }
+
+    /// <summary>
+    /// Verifies that the text of a stack trace is returned without the stacktrace tags.
+    /// </summary>
+    [Fact]
+    public void WhenReportContainsStackTraceThenFindStackTracesReturnsStackTraceText()
+    {
+        XDocument report = XDocument.Parse(ReportWithStackTrace, LoadOptions.PreserveWhitespace);
+
+        IReadOnlyList<string> stackTraces = MustangReportSanitizer.FindStackTraces(report);
+
+        Assert.Equal(
+            ["java.lang.NullPointerException: Cannot invoke &quot;String.contains(java.lang.CharSequence)&quot; because &quot;contextProfile&quot; is null at org.mustangproject.validator.XMLValidator.validate(XMLValidator.java:333) at org.mustangproject.commandline.Main.main(Main.java:493)"],
+            stackTraces);
+    }
+
+    /// <summary>
+    /// Verifies that stack traces in text values and attribute values are returned, text values first.
+    /// </summary>
+    [Fact]
+    public void WhenReportContainsStackTracesInTextAndAttributeThenFindStackTracesReturnsBoth()
+    {
+        XDocument report = XDocument.Parse("""<v a="x&lt;stacktrace&gt;A&lt;/stacktrace&gt;"><m>y&lt;stacktrace&gt;B&lt;/stacktrace&gt;</m></v>""");
+
+        IReadOnlyList<string> stackTraces = MustangReportSanitizer.FindStackTraces(report);
+
+        Assert.Equal(["B", "A"], stackTraces);
+    }
+
+    /// <summary>
+    /// Verifies that a stack trace without an end tag is returned up to the end of the value.
+    /// </summary>
+    [Fact]
+    public void WhenStackTraceHasNoEndTagThenFindStackTracesReturnsTextToEndOfValue()
+    {
+        XDocument report = XDocument.Parse("<m>y&lt;stacktrace&gt;C at x</m>");
+
+        IReadOnlyList<string> stackTraces = MustangReportSanitizer.FindStackTraces(report);
+
+        Assert.Equal(["C at x"], stackTraces);
+    }
+
+    /// <summary>
+    /// Verifies that no stack traces are returned for a report without stack traces.
+    /// </summary>
+    [Fact]
+    public void WhenReportHasNoStackTraceThenFindStackTracesReturnsEmptyList()
+    {
+        XDocument report = XDocument.Parse(ReportWithoutServerDetails, LoadOptions.PreserveWhitespace);
+
+        IReadOnlyList<string> stackTraces = MustangReportSanitizer.FindStackTraces(report);
+
+        Assert.Empty(stackTraces);
+    }
+
+    /// <summary>
+    /// Verifies that finding the stack traces does not change the report, so that it can run before the sanitizer.
+    /// </summary>
+    [Fact]
+    public void WhenStackTracesAreFoundThenReportIsNotChanged()
+    {
+        XDocument report = XDocument.Parse(ReportWithStackTrace, LoadOptions.PreserveWhitespace);
+        string before = report.ToString(SaveOptions.DisableFormatting);
+
+        MustangReportSanitizer.FindStackTraces(report);
+
+        Assert.Equal(before, report.ToString(SaveOptions.DisableFormatting));
+    }
 }

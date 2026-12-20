@@ -3,7 +3,10 @@ using System.Net.Http.Json;
 using System.Text.RegularExpressions;
 
 using Docentric.EInvoice.Validator.RestServer.Contracts;
+using Docentric.EInvoice.Validator.RestServer.Endpoints;
 using Docentric.EInvoice.Validator.RestServer.Tests.Services;
+
+using Microsoft.Extensions.Logging;
 
 namespace Docentric.EInvoice.Validator.RestServer.Tests.Endpoints;
 
@@ -11,7 +14,9 @@ namespace Docentric.EInvoice.Validator.RestServer.Tests.Endpoints;
 /// Tests the XML endpoints of the REST server. Tests that need Mustang CLI are skipped when Java is not installed.
 /// </summary>
 /// <param name="factory">The in-memory server factory shared by the tests in this class.</param>
-public class XmlEndpointsTests(RestServerFactory factory) : IClassFixture<RestServerFactory>
+/// <param name="logCapturingFactory">The in-memory server factory that keeps the log entries, for the tests that check the log.</param>
+public class XmlEndpointsTests(RestServerFactory factory, LogCapturingRestServerFactory logCapturingFactory)
+    : IClassFixture<RestServerFactory>, IClassFixture<LogCapturingRestServerFactory>
 {
     // Mustang CLI rejects files smaller than about 200 bytes with "File too small", so the root is padded.
     // A larger file with an unknown root element makes Mustang CLI write a Java stack trace to standard error.
@@ -97,6 +102,25 @@ public class XmlEndpointsTests(RestServerFactory factory) : IClassFixture<RestSe
         FileValidationResponse? body = await response.Content.ReadFromJsonAsync<FileValidationResponse>(TestContext.Current.CancellationToken);
 
         Assert.Contains("\"contextProfile\" is null", body?.ValidationReport ?? string.Empty, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// Verifies that the endpoint writes the Java stack trace that it removes from the report to the Debug log.
+    /// The category filter excludes the standard error output that Mustang CLI service also writes at Debug level.
+    /// </summary>
+    [Fact]
+    public async Task WhenXmlValidationStopsWithExceptionThenStackTraceIsWrittenToDebugLog()
+    {
+        Assert.SkipUnless(JavaTestHelper.IsJavaInstalled, JavaTestHelper.SkipReason);
+        using HttpClient client = logCapturingFactory.CreateApiClient();
+        using MultipartFormDataContent form = MultipartContentFactory.CreateFile(UblInvoiceWithoutCustomizationIdXml, "invoice.xml");
+
+        using HttpResponseMessage response = await client.PostAsync("/api/xml/validate", form, TestContext.Current.CancellationToken);
+
+        Assert.Contains(
+            logCapturingFactory.LoggerProvider.Entries,
+            entry => entry is { Category: nameof(XmlEndpoints), Level: LogLevel.Debug }
+                && entry.Message.Contains("org.mustangproject.validator.XMLValidator", StringComparison.Ordinal));
     }
 
     /// <summary>

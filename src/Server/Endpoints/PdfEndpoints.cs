@@ -1,5 +1,4 @@
 using System.Xml;
-using System.Xml.Linq;
 
 using Docentric.EInvoice.Validator.RestServer.Configuration;
 using Docentric.EInvoice.Validator.RestServer.Contracts;
@@ -98,17 +97,10 @@ public static class PdfEndpoints
             if (string.IsNullOrWhiteSpace(report))
                 return ApiResults.UnreadableReport<PdfFileValidationResponse>(mustangCliResult);
 
-            MustangValidationStatuses statuses;
-            ErrorCode? inputError;
-            string sanitizedReport;
+            ValidationReport validationReport;
             try
             {
-                XDocument reportDocument = XDocument.Parse(report, LoadOptions.PreserveWhitespace);
-                statuses = MustangValidationReportParser.Parse(reportDocument);
-                inputError = MustangValidationReportParser.FindInputError(reportDocument);
-
-                // Sanitize changes the document, so it must run after the statuses and the input error are read.
-                sanitizedReport = MustangReportSanitizer.Sanitize(reportDocument, report);
+                validationReport = ValidationReportReader.Read(report, logger);
             }
             catch (XmlException ex)
             {
@@ -116,7 +108,8 @@ public static class PdfEndpoints
                 return ApiResults.UnreadableReport<PdfFileValidationResponse>(mustangCliResult);
             }
 
-            ErrorCode errorCode = inputError ?? ErrorCode.Success;
+            MustangValidationStatuses statuses = validationReport.Statuses;
+            ErrorCode errorCode = validationReport.InputError ?? ErrorCode.Success;
             bool isCompleted = errorCode == ErrorCode.Success;
             var result = new PdfFileValidationResponse
             {
@@ -127,7 +120,7 @@ public static class PdfEndpoints
                 IsPdfValid = statuses.Pdf == "valid",
                 IsXmlValid = statuses.Xml == "valid",
                 IsSignatureValid = statuses.Signature == "valid",
-                ValidationReport = sanitizedReport,
+                ValidationReport = validationReport.SanitizedReport,
                 DiagnosticsErrorMessage = isCompleted ? null : ApiResults.GetDiagnostics(mustangCliResult)
             };
 

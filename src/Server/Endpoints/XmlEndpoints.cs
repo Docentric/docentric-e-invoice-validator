@@ -1,7 +1,6 @@
 using System.ComponentModel;
 using System.Globalization;
 using System.Xml;
-using System.Xml.Linq;
 
 using Docentric.EInvoice.Validator.RestServer.Configuration;
 using Docentric.EInvoice.Validator.RestServer.Contracts;
@@ -100,17 +99,10 @@ public static class XmlEndpoints
             if (string.IsNullOrWhiteSpace(report))
                 return ApiResults.UnreadableReport<FileValidationResponse>(mustangCliResult);
 
-            MustangValidationStatuses statuses;
-            ErrorCode? inputError;
-            string sanitizedReport;
+            ValidationReport validationReport;
             try
             {
-                XDocument reportDocument = XDocument.Parse(report, LoadOptions.PreserveWhitespace);
-                statuses = MustangValidationReportParser.Parse(reportDocument);
-                inputError = MustangValidationReportParser.FindInputError(reportDocument);
-
-                // Sanitize changes the document, so it must run after the statuses and the input error are read.
-                sanitizedReport = MustangReportSanitizer.Sanitize(reportDocument, report);
+                validationReport = ValidationReportReader.Read(report, logger);
             }
             catch (XmlException ex)
             {
@@ -118,12 +110,12 @@ public static class XmlEndpoints
                 return ApiResults.UnreadableReport<FileValidationResponse>(mustangCliResult);
             }
 
-            ErrorCode errorCode = inputError ?? ErrorCode.Success;
+            ErrorCode errorCode = validationReport.InputError ?? ErrorCode.Success;
             return Results.Json(new FileValidationResponse
             {
                 ErrorCode = errorCode,
-                IsValid = errorCode == ErrorCode.Success && statuses.Overall == "valid",
-                ValidationReport = sanitizedReport,
+                IsValid = errorCode == ErrorCode.Success && validationReport.Statuses.Overall == "valid",
+                ValidationReport = validationReport.SanitizedReport,
                 DiagnosticsErrorMessage = errorCode != ErrorCode.Success ? ApiResults.GetDiagnostics(mustangCliResult) : null
             }, statusCode: errorCode.ToHttpStatusCode());
         }

@@ -205,7 +205,7 @@ The API returns HTTP 400 when it cannot validate the file. In that case, `errorC
 | 415 | The request is not `multipart/form-data`. | `InvalidRequest` |
 | 500 | An internal error occurred, or Java or the Mustang CLI is not available. | `InternalServerError` or `UnknownError` |
 
-Responses never contain stack traces or server file paths. The server writes the details to its log.
+Responses never contain stack traces or server file paths. The server writes these details to its log. For the error output of the Mustang CLI (when its exit code is not 0) and for the Java stack traces that the server removes from a validation report, the log gets a short summary at `Information` level and the full text at `Debug` level. To see the full text, set `Logging:LogLevel:Default` (environment variable `Logging__LogLevel__Default`) to `Debug`. The full text can contain values from the uploaded invoice.
 
 ### HTTPS Redirection
 
