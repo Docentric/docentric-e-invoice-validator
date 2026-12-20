@@ -148,4 +148,30 @@ public class MustangReportSanitizerTests
     /// </summary>
     [Fact]
     public void WhenReportIsMalformedThenXmlExceptionIsThrown() => Assert.ThrowsAny<XmlException>(() => MustangReportSanitizer.Sanitize("<validation>"));
+
+    /// <summary>
+    /// Verifies that the stack trace is removed from a parsed report.
+    /// </summary>
+    [Fact]
+    public void WhenParsedReportContainsStackTraceThenStackTraceIsRemoved()
+    {
+        XDocument report = XDocument.Parse(ReportWithStackTrace, LoadOptions.PreserveWhitespace);
+
+        string sanitized = MustangReportSanitizer.Sanitize(report, ReportWithStackTrace);
+
+        Assert.DoesNotContain("stacktrace", sanitized, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// Verifies that the original report text is returned when a parsed report has no stack traces and paths.
+    /// </summary>
+    [Fact]
+    public void WhenParsedReportHasNoServerDetailsThenReportTextIsReturned()
+    {
+        XDocument report = XDocument.Parse(ReportWithoutServerDetails, LoadOptions.PreserveWhitespace);
+
+        string sanitized = MustangReportSanitizer.Sanitize(report, ReportWithoutServerDetails);
+
+        Assert.Same(ReportWithoutServerDetails, sanitized);
+    }
 }

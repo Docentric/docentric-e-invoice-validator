@@ -40,7 +40,20 @@ public static class MustangValidationReportParser
         if (string.IsNullOrWhiteSpace(reportXml))
             return MustangValidationStatuses.Unknown;
 
-        XElement? root = XDocument.Parse(reportXml).Root;
+        return Parse(XDocument.Parse(reportXml));
+    }
+
+    /// <summary>
+    /// Extracts the overall, PDF and XML statuses from a parsed report.
+    /// </summary>
+    /// <param name="report">The parsed XML report written by the Mustang CLI.</param>
+    /// <returns>The parsed statuses; sections missing from the report are "unknown".</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="report"/> is <see langword="null"/>.</exception>
+    public static MustangValidationStatuses Parse(XDocument report)
+    {
+        ArgumentNullException.ThrowIfNull(report);
+
+        XElement? root = report.Root;
 
         // Use direct child Elements() instead of Descendants() to target the top-level <summary status="..."/>
         // which represents the overall validation result aggregating both <pdf> and <xml> sub-results.
@@ -70,10 +83,27 @@ public static class MustangValidationReportParser
         if (string.IsNullOrWhiteSpace(reportXml))
             return null;
 
+        return FindInputError(XDocument.Parse(reportXml));
+    }
+
+    /// <summary>
+    /// Finds the first <c>error</c> or <c>exception</c> element in a parsed report that shows that the input file
+    /// cannot be validated as an e-invoice.
+    /// </summary>
+    /// <param name="report">The parsed XML report written by the Mustang CLI.</param>
+    /// <returns>
+    /// The error code of the first input error, or <see langword="null"/> when the report has no input error.
+    /// Errors in the invoice content (for example schematron rules) are not input errors.
+    /// </returns>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="report"/> is <see langword="null"/>.</exception>
+    public static ErrorCode? FindInputError(XDocument report)
+    {
+        ArgumentNullException.ThrowIfNull(report);
+
         // Mustang CLI writes its error types only as <error type="N"> or <exception type="N"> in the report,
         // never as exit codes. The severity of a finding sets the element name.
         // See: https://www.mustangproject.org/commandline/#validate
-        return XDocument.Parse(reportXml)
+        return report
             .Descendants()
             .Where(finding => finding.Name == ErrorElement || finding.Name == ExceptionElement)
             .Select(MapInputError)

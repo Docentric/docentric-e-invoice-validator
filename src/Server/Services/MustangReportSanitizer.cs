@@ -32,10 +32,29 @@ public static partial class MustangReportSanitizer
         if (string.IsNullOrWhiteSpace(reportXml))
             return reportXml;
 
-        XDocument document = XDocument.Parse(reportXml, LoadOptions.PreserveWhitespace);
+        return Sanitize(XDocument.Parse(reportXml, LoadOptions.PreserveWhitespace), reportXml);
+    }
+
+    /// <summary>
+    /// Removes Java stack traces and absolute file system paths from a parsed Mustang CLI validation report.
+    /// </summary>
+    /// <param name="report">
+    /// The parsed report. Load it with <see cref="LoadOptions.PreserveWhitespace"/>, so that the line breaks and the
+    /// indentation stay the same. The method changes this document.
+    /// </param>
+    /// <param name="reportXml">The XML text that <paramref name="report"/> was parsed from.</param>
+    /// <returns>
+    /// The sanitized report, or <paramref name="reportXml"/> without changes when the report contains no stack traces and paths.
+    /// </returns>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="report"/> or <paramref name="reportXml"/> is <see langword="null"/>.</exception>
+    public static string Sanitize(XDocument report, string reportXml)
+    {
+        ArgumentNullException.ThrowIfNull(report);
+        ArgumentNullException.ThrowIfNull(reportXml);
+
         bool isChanged = false;
 
-        foreach (XText text in document.DescendantNodes().OfType<XText>())
+        foreach (XText text in report.DescendantNodes().OfType<XText>())
         {
             string sanitized = SanitizeValue(text.Value);
             if (sanitized == text.Value)
@@ -45,7 +64,7 @@ public static partial class MustangReportSanitizer
             isChanged = true;
         }
 
-        foreach (XAttribute attribute in document.Descendants().Attributes())
+        foreach (XAttribute attribute in report.Descendants().Attributes())
         {
             string sanitized = SanitizeValue(attribute.Value);
             if (sanitized == attribute.Value)
@@ -55,7 +74,7 @@ public static partial class MustangReportSanitizer
             isChanged = true;
         }
 
-        return isChanged ? Serialize(document) : reportXml;
+        return isChanged ? Serialize(report) : reportXml;
     }
 
     // Writes the line breaks as they are in the parsed report. The default writer settings replace them with

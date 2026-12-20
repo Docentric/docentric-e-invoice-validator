@@ -1,4 +1,5 @@
 using System.Xml;
+using System.Xml.Linq;
 
 using Docentric.EInvoice.Validator.RestServer.Configuration;
 using Docentric.EInvoice.Validator.RestServer.Contracts;
@@ -94,23 +95,26 @@ public static class PdfEndpoints
                 return ApiResults.MustangFailure<PdfFileValidationResponse>(mustangCliResult);
 
             string report = mustangCliResult.StandardOutput;
+            if (string.IsNullOrWhiteSpace(report))
+                return ApiResults.UnreadableReport<PdfFileValidationResponse>(mustangCliResult);
+
             MustangValidationStatuses statuses;
             ErrorCode? inputError;
             string sanitizedReport;
             try
             {
-                statuses = MustangValidationReportParser.Parse(report);
-                inputError = MustangValidationReportParser.FindInputError(report);
-                sanitizedReport = MustangReportSanitizer.Sanitize(report);
+                XDocument reportDocument = XDocument.Parse(report, LoadOptions.PreserveWhitespace);
+                statuses = MustangValidationReportParser.Parse(reportDocument);
+                inputError = MustangValidationReportParser.FindInputError(reportDocument);
+
+                // Sanitize changes the document, so it must run after the statuses and the input error are read.
+                sanitizedReport = MustangReportSanitizer.Sanitize(reportDocument, report);
             }
             catch (XmlException ex)
             {
                 logger.LogError(ex, "Failed to parse Mustang CLI XML output");
                 return ApiResults.UnreadableReport<PdfFileValidationResponse>(mustangCliResult);
             }
-
-            if (string.IsNullOrWhiteSpace(report))
-                return ApiResults.UnreadableReport<PdfFileValidationResponse>(mustangCliResult);
 
             ErrorCode errorCode = inputError ?? ErrorCode.Success;
             bool isCompleted = errorCode == ErrorCode.Success;

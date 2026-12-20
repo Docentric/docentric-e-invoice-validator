@@ -1,4 +1,5 @@
 using System.Xml;
+using System.Xml.Linq;
 
 using Docentric.EInvoice.Validator.RestServer.Contracts;
 using Docentric.EInvoice.Validator.RestServer.Services;
@@ -152,6 +153,34 @@ public class MustangValidationReportParserTests
     /// </summary>
     [Fact]
     public void WhenReportIsMalformedThenXmlExceptionIsThrown() => Assert.ThrowsAny<XmlException>(() => MustangValidationReportParser.Parse("<validation>"));
+
+    /// <summary>
+    /// Verifies that the statuses are returned from a parsed report.
+    /// </summary>
+    [Fact]
+    public void WhenParsedReportIsGivenThenStatusesAreReturned()
+    {
+        XDocument report = XDocument.Parse(Report("invalid", "valid", "invalid", "<signature>valid</signature>"), LoadOptions.PreserveWhitespace);
+
+        MustangValidationStatuses result = MustangValidationReportParser.Parse(report);
+
+        Assert.Equal(new MustangValidationStatuses("invalid", "valid", "invalid", "valid"), result);
+    }
+
+    /// <summary>
+    /// Verifies that the input error is returned from a parsed report.
+    /// </summary>
+    [Fact]
+    public void WhenParsedReportContainsInputErrorThenErrorCodeIsReturned()
+    {
+        XDocument report = XDocument.Parse(
+            Report("invalid", null, "invalid", """<messages><exception type="8">Message</exception></messages>"""),
+            LoadOptions.PreserveWhitespace);
+
+        ErrorCode? result = MustangValidationReportParser.FindInputError(report);
+
+        Assert.Equal(ErrorCode.InvalidFileFormat, result);
+    }
 
     /// <summary>
     /// Verifies that a Mustang error type that shows an input problem maps to the matching error code.
