@@ -1,9 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
-import { AlertCircle, Beaker, CheckCircle, Download, FileText, MinusCircle, Upload, XCircle } from "lucide-react";
+import { AlertCircle, CheckCircle, Download, FileText, MinusCircle, Upload, XCircle } from "lucide-react";
 import { useEffect, useState } from "react";
 
 /** Health check result interface */
@@ -131,13 +129,11 @@ type OperationResultMap = {
  * @returns The page content.
  */
 const Index = () => {
-  const simulationModeEnabled: boolean = false;
   const [file, setFile] = useState<File | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [operation, setOperation] = useState<OperationType>("validate-pdf");
   const [result, setResult] = useState<BaseFileOperationResult | null>(null);
-  const [simulationMode, setSimulationMode] = useState(false);
   const [healthData, setHealthData] = useState<ServerHealthResult | null>(null);
   const [isLoadingHealth, setIsLoadingHealth] = useState(true);
   const { toast } = useToast();
@@ -185,109 +181,6 @@ const Index = () => {
 
     fetchHealthData();
   }, []);
-
-  // Mock response data for simulation
-  const getMockResponse = <TOperation extends OperationType>(operation: TOperation): OperationResultMap[TOperation] => {
-    const mockResponses = {
-      "validate-pdf": {
-        success: true,
-        errorCode: "Success",
-        errorMessage: null,
-        diagnosticsErrorMessage: null,
-        isValid: true,
-        isSignatureValid: true,
-        isPdfValid: true,
-        isXmlValid: true,
-        validationReport: `<?xml version="1.0" encoding="UTF-8"?>
-<validation filename="mock-invoice.pdf"
-  <pdf>
-    <info>
-      <pdfAVersion>PDF/A-3</pdfAVersion>
-      <pdfVersion>1.7</pdfVersion>
-    </info>
-    <summary status="valid"/>
-  </pdf>
-  <xml>
-    <info>
-      <version>2</version>
-      <profile>urn:cen.eu:en16931:2017#compliant:factur-x.eu:1p0:en16931</profile>
-      <validator version="2.20.0"/>
-      <rules>
-        <fired>201</fired>
-        <failed>0</failed>
-      </rules>
-      <duration unit="ms">1250</duration>
-    </info>
-    <summary status="valid"/>
-  </xml>
-  <summary status="valid"/>
-</validation>`
-      },
-      "validate-xml": {
-        success: true,
-        errorCode: "Success",
-        errorMessage: null,
-        diagnosticsErrorMessage: null,
-        isValid: true,
-        validationReport: `<?xml version="1.0" encoding="UTF-8"?>
-<validation filename="mock-factur-x.xml" datetime="2024-01-15 10:32:00">
-  <xml>
-    <info>
-      <version>2</version>
-      <profile>urn:cen.eu:en16931:2017#compliant:factur-x.eu:1p0:en16931</profile>
-      <validator version="2.20.0"/>
-      <rules>
-        <fired>195</fired>
-        <failed>0</failed>
-      </rules>
-      <duration unit="ms">950</duration>
-    </info>
-    <summary status="valid"/>
-  </xml>
-  <summary status="valid"/>
-</validation>`
-      },
-      "extract": {
-        success: true,
-        errorCode: "Success",
-        errorMessage: null,
-        diagnosticsErrorMessage: null,
-        xml: `<?xml version="1.0" encoding="UTF-8"?>
-<rsm:CrossIndustryInvoice xmlns:rsm="urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100">
-  <rsm:ExchangedDocumentContext>
-    <ram:GuidelineSpecifiedDocumentContextParameter>
-      <ram:ID>urn:cen.eu:en16931:2017#compliant:factur-x.eu:1p0:en16931</ram:ID>
-    </ram:GuidelineSpecifiedDocumentContextParameter>
-  </rsm:ExchangedDocumentContext>
-  <rsm:ExchangedDocument>
-    <ram:ID>MOCK-INV-2024-001</ram:ID>
-    <ram:TypeCode>380</ram:TypeCode>
-    <ram:IssueDateTime>
-      <udt:DateTimeString format="102">20240115</udt:DateTimeString>
-    </ram:IssueDateTime>
-  </rsm:ExchangedDocument>
-  <rsm:SupplyChainTradeTransaction>
-    <ram:ApplicableHeaderTradeSettlement>
-      <ram:SpecifiedTradeSettlementHeaderMonetarySummation>
-        <ram:TaxBasisTotalAmount>1000.00</ram:TaxBasisTotalAmount>
-        <ram:TaxTotalAmount currencyID="EUR">190.00</ram:TaxTotalAmount>
-        <ram:GrandTotalAmount>1190.00</ram:GrandTotalAmount>
-      </ram:SpecifiedTradeSettlementHeaderMonetarySummation>
-    </ram:ApplicableHeaderTradeSettlement>
-  </rsm:SupplyChainTradeTransaction>
-</rsm:CrossIndustryInvoice>`
-      },
-      "convert-xml-to-pdf": {
-        success: true,
-        errorCode: "Success",
-        errorMessage: null,
-        diagnosticsErrorMessage: null,
-        pdf: "JVBERi0xLjQKJeLjz9MKNCAwIG9iago8PC9UeXBlIC9QYWdlCi9QYXJlbnQgMyAwIFIKL01lZGlhQm94IFswIDAgNTk1IDg0Ml0KL0NvbnRlbnRzIDUgMCBSCj4+CmVuZG9iago1IDAgb2JqCjw8L0xlbmd0aCA0Nj4+CnN0cmVhbQpCVAovRjEgMjQgVGYKMTAwIDcwMCBUZAooTW9jayBJbnZvaWNlIFBERikgVGoKRVQKZW5kc3RyZWFtCmVuZG9iagozIDAgb2JqCjw8L1R5cGUgL1BhZ2VzCi9LaWRzIFs0IDAgUl0KL0NvdW50IDEKL1Jlc291cmNlcyA8PC9Gb250IDw8L0YxIDYgMCBSPj4+Pgo+PgplbmRvYmoKNiAwIG9iago8PC9UeXBlIC9Gb250Ci9TdWJ0eXBlIC9UeXBlMQovQmFzZUZvbnQgL0hlbHZldGljYQo+PgplbmRvYmoKMSAwIG9iago8PC9UeXBlIC9DYXRhbG9nCi9QYWdlcyAzIDAgUgo+PgplbmRvYmoKMiAwIG9iago8PC9Qcm9kdWNlciAoTW9jayBQREYgR2VuZXJhdG9yKQo+PgplbmRvYmoKeHJlZgowIDcKMDAwMDAwMDAwMCA2NTUzNSBmDQowMDAwMDAwMzY4IDAwMDAwIG4NCjAwMDAwMDA0MTcgMDAwMDAgbg0KMDAwMDAwMDIyOCAwMDAwMCBuDQowMDAwMDAwMDE1IDAwMDAwIG4NCjAwMDAwMDAxMDkgMDAwMDAgbg0KMDAwMDAwMDMxNyAwMDAwMCBuDQp0cmFpbGVyCjw8L1NpemUgNwovUm9vdCAxIDAgUgovSW5mbyAyIDAgUgo+PgpzdGFydHhyZWYKNDY1CiUlRU9G"
-      }
-    } satisfies OperationResultMap;
-
-    return mockResponses[operation];
-  };
 
   const handleDragOver = (e: React.DragEvent) => {
     e.preventDefault();
@@ -368,40 +261,6 @@ const Index = () => {
   };
 
   const handleOperation = async () => {
-    // Simulation mode - return mock data immediately
-    if (simulationMode) {
-      setIsLoading(true);
-      setResult(null);
-      const startTime = performance.now();
-
-      // Auto-create mock file if none selected
-      if (!file) {
-        const mockFileName = operation === "validate-xml" || operation === "convert-xml-to-pdf" ? "mock-invoice.xml" : "mock-invoice.pdf";
-        const mockType = operation === "validate-xml" ? "application/xml" : "application/pdf";
-        const mockContent = operation === "validate-xml"
-          ? '<?xml version="1.0"?><Invoice></Invoice>'
-          : "%PDF-1.4 mock content";
-
-        const mockFile = new File([mockContent], mockFileName, { type: mockType });
-        setFile(mockFile);
-      }
-
-      // Simulate API delay
-      setTimeout(() => {
-        const mockData = getMockResponse(operation);
-        setResult(mockData);
-        setIsLoading(false);
-        const duration = Math.round(performance.now() - startTime);
-
-        toast({
-          title: "🧪 Simulation Complete",
-          description: `Mock ${operation} result generated in ${duration}ms`,
-        });
-      }, 800);
-      return;
-    }
-
-    // Real mode - validate and make API call
     if (!file) {
       toast({
         title: "No file selected",
@@ -619,20 +478,6 @@ const Index = () => {
                     Upload, validate, extract or convert files
                   </p>
                 </div>
-                {simulationModeEnabled && (
-                  <div className="flex items-center gap-3 bg-background/10 backdrop-blur-xs rounded-lg px-4 py-2">
-                    <Beaker className="h-4 w-4 text-primary-foreground" />
-                    <Label htmlFor="simulation-mode"
-                      className="text-sm font-medium text-primary-foreground cursor-pointer">
-                      Simulation Mode
-                    </Label>
-                    <Switch
-                      id="simulation-mode"
-                      checked={simulationMode}
-                      onCheckedChange={setSimulationMode}
-                    />
-                  </div>
-                )}
               </div>
             </div>
 
