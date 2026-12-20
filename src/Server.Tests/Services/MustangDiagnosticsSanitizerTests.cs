@@ -62,13 +62,31 @@ public class MustangDiagnosticsSanitizerTests
     [InlineData(@"Cannot read \\fileserver\share\invoice.xml", "Cannot read <file>")]
     [InlineData("java.io.FileNotFoundException: /tmp/tmp1A.xml (No such file or directory)", "java.io.FileNotFoundException: <file> (No such file or directory)")]
     [InlineData("Source file '/home/app/in.xml' is empty", "Source file '<file>' is empty")]
-    [InlineData("[URL=jar:file:/C:/app/Mustang-CLI-2.27.0.jar!/xslt/a.xslt]", "[URL=jar:file:/<file>]")]
-    [InlineData("[URL=jar:file:/app/Mustang-CLI-2.27.0.jar!/xslt/a.xslt]", "[URL=jar:file:<file>]")]
+    [InlineData("[URL=jar:file:/C:/app/Mustang-CLI-2.27.0.jar!/xslt/a.xslt]", "[URL=<file>]")]
+    [InlineData("[URL=jar:file:/app/Mustang-CLI-2.27.0.jar!/xslt/a.xslt]", "[URL=<file>]")]
+    [InlineData(@"Cannot read ""C:\Program Files\Java\conf\security\java.security"" now", "Cannot read \"<file>\" now")]
+    [InlineData(@"Cannot read 'D:\My Invoices\in.pdf' now", "Cannot read '<file>' now")]
+    [InlineData("Cannot read \"/usr/lib/jvm/java 21/conf/security/java.security\" now", "Cannot read \"<file>\" now")]
+    [InlineData("Loaded file:///opt/mustang/x.xslt now", "Loaded <file> now")]
     public void WhenDiagnosticsContainPathThenPathIsReplaced(string diagnostics, string expected)
     {
         string? sanitized = MustangDiagnosticsSanitizer.Sanitize(diagnostics);
 
         Assert.Equal(expected, sanitized);
+    }
+
+    /// <summary>
+    /// Verifies that a file URL in the temporary directory of the server is fully replaced. Java writes file URLs
+    /// with forward slashes also on Windows.
+    /// </summary>
+    [Fact]
+    public void WhenDiagnosticsContainTemporaryFileUrlThenUrlIsReplaced()
+    {
+        string url = "file:/" + Path.Combine(Path.GetTempPath(), "tmp1A2B.tmp").Replace('\\', '/');
+
+        string? sanitized = MustangDiagnosticsSanitizer.Sanitize($"Source XML set to {url}");
+
+        Assert.Equal("Source XML set to <file>", sanitized);
     }
 
     /// <summary>
