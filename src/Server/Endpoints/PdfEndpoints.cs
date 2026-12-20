@@ -28,7 +28,7 @@ public static class PdfEndpoints
 
         group.MapPost("/validate-zugferd", ValidateZuGFeRDPdfHandler)
             .WithSummary("Validates a ZuGFeRD PDF file")
-            .WithDescription("Validates the uploaded ZuGFeRD or Factur-X PDF, including its embedded XML, with Mustang CLI and returns the validation report. When the validation completes, the endpoint returns 200 with errorCode Success, and isValid, isPdfValid, isXmlValid and isSignatureValid show the result, also for an invoice with validation errors. When the file cannot be validated as an e-invoice, the endpoint returns 400 with the error code of the problem. The HTTP status code always agrees with errorCode.")
+            .WithDescription("Validates the uploaded ZuGFeRD or Factur-X PDF, including its embedded XML, with Mustang CLI and returns the validation report. The server removes Java stack traces and file paths from the report. When the validation completes, the endpoint returns 200 with errorCode Success, and isValid, isPdfValid, isXmlValid and isSignatureValid show the result, also for an invoice with validation errors. When the file cannot be validated as an e-invoice, the endpoint returns 400 with the error code of the problem. The HTTP status code always agrees with errorCode.")
             .Accepts<FileUploadRequest>("multipart/form-data")
             .DisableAntiforgery()
             .Produces<PdfFileValidationResponse>(StatusCodes.Status200OK, "application/json")
@@ -69,7 +69,7 @@ public static class PdfEndpoints
     /// </returns>
     /// <remarks>
     /// This endpoint validates ZuGFeRD PDF files by invoking the Mustang CLI tool as an external Java process.
-    /// The validation report is returned as XML format within the response.
+    /// The validation report is returned as XML format within the response, without Java stack traces and file paths.
     /// </remarks>
     private static async Task<IResult> ValidateZuGFeRDPdfHandler(HttpRequest request, MustangCliService mustangCliService, [FromForm] FileUploadRequest uploadedFile, ILoggerFactory loggerFactory, CancellationToken cancellationToken)
     {
@@ -96,10 +96,12 @@ public static class PdfEndpoints
             string report = mustangCliResult.StandardOutput;
             MustangValidationStatuses statuses;
             ErrorCode? inputError;
+            string sanitizedReport;
             try
             {
                 statuses = MustangValidationReportParser.Parse(report);
                 inputError = MustangValidationReportParser.FindInputError(report);
+                sanitizedReport = MustangReportSanitizer.Sanitize(report);
             }
             catch (XmlException ex)
             {
@@ -119,7 +121,7 @@ public static class PdfEndpoints
                 IsPdfValid = isCompleted && statuses.Pdf == "valid",
                 IsXmlValid = isCompleted && statuses.Xml == "valid",
                 IsSignatureValid = isCompleted && statuses.Signature == "valid",
-                ValidationReport = report,
+                ValidationReport = sanitizedReport,
                 DiagnosticsErrorMessage = isCompleted ? null : ApiResults.GetDiagnostics(mustangCliResult)
             };
 

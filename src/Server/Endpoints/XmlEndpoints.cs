@@ -30,7 +30,7 @@ public static class XmlEndpoints
 
         group.MapPost("/validate", ValidateXmlHandler)
             .WithSummary("Validates a Factur-X or UBL XML file")
-            .WithDescription("Validates the uploaded Factur-X or UBL XML invoice with Mustang CLI and returns the validation report. When the validation completes, the endpoint returns 200 with errorCode Success, and isValid shows the result, also for an invoice with validation errors. When the file cannot be validated as an e-invoice, the endpoint returns 400 with the error code of the problem. The HTTP status code always agrees with errorCode.")
+            .WithDescription("Validates the uploaded Factur-X or UBL XML invoice with Mustang CLI and returns the validation report. The server removes Java stack traces and file paths from the report. When the validation completes, the endpoint returns 200 with errorCode Success, and isValid shows the result, also for an invoice with validation errors. When the file cannot be validated as an e-invoice, the endpoint returns 400 with the error code of the problem. The HTTP status code always agrees with errorCode.")
             .Accepts<FileUploadRequest>("multipart/form-data")
             .DisableAntiforgery()
             .Produces<FileValidationResponse>(StatusCodes.Status200OK, "application/json")
@@ -71,7 +71,7 @@ public static class XmlEndpoints
     /// </returns>
     /// <remarks>
     /// This endpoint validates Factur-X or UBL XML files by invoking the Mustang CLI tool as an external Java process.
-    /// The validation report is returned as XML format within the response.
+    /// The validation report is returned as XML format within the response, without Java stack traces and file paths.
     /// </remarks>
     private static async Task<IResult> ValidateXmlHandler(HttpRequest request, MustangCliService mustangCliService, [FromForm] FileUploadRequest uploadedFile, ILoggerFactory loggerFactory, CancellationToken cancellationToken)
     {
@@ -98,10 +98,12 @@ public static class XmlEndpoints
             string report = mustangCliResult.StandardOutput;
             MustangValidationStatuses statuses;
             ErrorCode? inputError;
+            string sanitizedReport;
             try
             {
                 statuses = MustangValidationReportParser.Parse(report);
                 inputError = MustangValidationReportParser.FindInputError(report);
+                sanitizedReport = MustangReportSanitizer.Sanitize(report);
             }
             catch (XmlException ex)
             {
@@ -117,7 +119,7 @@ public static class XmlEndpoints
             {
                 ErrorCode = errorCode,
                 IsValid = errorCode == ErrorCode.Success && statuses.Overall == "valid",
-                ValidationReport = report,
+                ValidationReport = sanitizedReport,
                 DiagnosticsErrorMessage = errorCode != ErrorCode.Success ? ApiResults.GetDiagnostics(mustangCliResult) : null
             }, statusCode: errorCode.ToHttpStatusCode());
         }

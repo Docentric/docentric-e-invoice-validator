@@ -23,6 +23,82 @@ public class XmlEndpointsTests(RestServerFactory factory) : IClassFixture<RestSe
         "(<ram:GrandTotalAmount[^>]*>)[^<]*",
         "${1}99999.99");
 
+    // A UBL invoice without a CustomizationID. The XML validation of Mustang CLI 2.27.0 stops with a
+    // NullPointerException and the report contains the Java stack trace (exception type 22).
+    private const string UblInvoiceWithoutCustomizationIdXml =
+        """<?xml version="1.0" encoding="UTF-8"?><Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2" """ +
+        """xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">""" +
+        """<cbc:ID>INVOICE-WITHOUT-CUSTOMIZATION-ID</cbc:ID><cbc:Note>Test invoice</cbc:Note></Invoice>""";
+
+    // XML without end tags. Mustang CLI cannot parse it and reports exception type 8.
+    private const string MalformedInvoiceXml =
+        """<?xml version="1.0" encoding="UTF-8"?><rsm:CrossIndustryInvoice xmlns:rsm="urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100">""" +
+        """<rsm:ExchangedDocument><rsm:ID>MALFORMED-INVOICE-WITHOUT-END-TAGS</rsm:ID>""";
+
+    /// <summary>
+    /// Verifies that validating malformed XML returns the InvalidFileFormat error code.
+    /// </summary>
+    [Fact]
+    public async Task WhenXmlIsMalformedThenErrorCodeIsInvalidFileFormat()
+    {
+        Assert.SkipUnless(JavaTestHelper.IsJavaInstalled, JavaTestHelper.SkipReason);
+        using HttpClient client = factory.CreateApiClient();
+        using MultipartFormDataContent form = MultipartContentFactory.CreateFile(MalformedInvoiceXml, "invoice.xml");
+
+        using HttpResponseMessage response = await client.PostAsync("/api/xml/validate", form, TestContext.Current.CancellationToken);
+        FileValidationResponse? body = await response.Content.ReadFromJsonAsync<FileValidationResponse>(TestContext.Current.CancellationToken);
+
+        Assert.Equal(ErrorCode.InvalidFileFormat, body?.ErrorCode);
+    }
+
+    /// <summary>
+    /// Verifies that a validation that stops with a Mustang exception returns the GenericXmlValidationException error code.
+    /// </summary>
+    [Fact]
+    public async Task WhenXmlValidationStopsWithExceptionThenErrorCodeIsGenericXmlValidationException()
+    {
+        Assert.SkipUnless(JavaTestHelper.IsJavaInstalled, JavaTestHelper.SkipReason);
+        using HttpClient client = factory.CreateApiClient();
+        using MultipartFormDataContent form = MultipartContentFactory.CreateFile(UblInvoiceWithoutCustomizationIdXml, "invoice.xml");
+
+        using HttpResponseMessage response = await client.PostAsync("/api/xml/validate", form, TestContext.Current.CancellationToken);
+        FileValidationResponse? body = await response.Content.ReadFromJsonAsync<FileValidationResponse>(TestContext.Current.CancellationToken);
+
+        Assert.Equal(ErrorCode.GenericXmlValidationException, body?.ErrorCode);
+    }
+
+    /// <summary>
+    /// Verifies that the validation report does not contain the Java stack trace of a Mustang exception.
+    /// </summary>
+    [Fact]
+    public async Task WhenXmlValidationStopsWithExceptionThenReportDoesNotContainStackTrace()
+    {
+        Assert.SkipUnless(JavaTestHelper.IsJavaInstalled, JavaTestHelper.SkipReason);
+        using HttpClient client = factory.CreateApiClient();
+        using MultipartFormDataContent form = MultipartContentFactory.CreateFile(UblInvoiceWithoutCustomizationIdXml, "invoice.xml");
+
+        using HttpResponseMessage response = await client.PostAsync("/api/xml/validate", form, TestContext.Current.CancellationToken);
+        FileValidationResponse? body = await response.Content.ReadFromJsonAsync<FileValidationResponse>(TestContext.Current.CancellationToken);
+
+        Assert.DoesNotContain("org.mustangproject", body?.ValidationReport ?? string.Empty, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// Verifies that the validation report keeps the message of a Mustang exception.
+    /// </summary>
+    [Fact]
+    public async Task WhenXmlValidationStopsWithExceptionThenReportContainsExceptionMessage()
+    {
+        Assert.SkipUnless(JavaTestHelper.IsJavaInstalled, JavaTestHelper.SkipReason);
+        using HttpClient client = factory.CreateApiClient();
+        using MultipartFormDataContent form = MultipartContentFactory.CreateFile(UblInvoiceWithoutCustomizationIdXml, "invoice.xml");
+
+        using HttpResponseMessage response = await client.PostAsync("/api/xml/validate", form, TestContext.Current.CancellationToken);
+        FileValidationResponse? body = await response.Content.ReadFromJsonAsync<FileValidationResponse>(TestContext.Current.CancellationToken);
+
+        Assert.Contains("\"contextProfile\" is null", body?.ValidationReport ?? string.Empty, StringComparison.Ordinal);
+    }
+
     /// <summary>
     /// Verifies that validating an invoice with validation errors returns 200 OK, because the validation completed.
     /// </summary>

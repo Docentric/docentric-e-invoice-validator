@@ -1,0 +1,149 @@
+using System.Xml;
+using System.Xml.Linq;
+
+using Docentric.EInvoice.Validator.RestServer.Services;
+
+namespace Docentric.EInvoice.Validator.RestServer.Tests.Services;
+
+/// <summary>
+/// Tests the removal of server details from a Mustang CLI validation report.
+/// </summary>
+public class MustangReportSanitizerTests
+{
+    private const string ExceptionMessage = "Cannot invoke \"String.contains(java.lang.CharSequence)\" because \"contextProfile\" is null";
+
+    // The report that Mustang CLI 2.27.0 writes for a UBL invoice without a CustomizationID.
+    // The stack trace is escaped text in the value of the exception element.
+    private const string ReportWithStackTrace = """
+        <?xml version="1.0" encoding="UTF-8"?>
+
+        <validation filename="in.xml" datetime="2026-12-20 11:40:38">
+          <xml>
+            <messages>
+              <exception type="22">Cannot invoke "String.contains(java.lang.CharSequence)" because "contextProfile" is null&lt;stacktrace&gt;java.lang.NullPointerException: Cannot invoke &amp;quot;String.contains(java.lang.CharSequence)&amp;quot; because &amp;quot;contextProfile&amp;quot; is null at org.mustangproject.validator.XMLValidator.validate(XMLValidator.java:333) at org.mustangproject.commandline.Main.main(Main.java:493) &lt;/stacktrace&gt;</exception>
+            </messages>
+            <summary status="invalid"/>
+          </xml>
+          <messages></messages>
+          <summary status="invalid"/>
+        </validation>
+        """;
+
+    // A notice location is an XPath expression that looks like an absolute Unix path.
+    private const string NoticeLocation = "/*:CrossIndustryInvoice[namespace-uri()='urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100'][1]";
+
+    private const string ReportWithoutServerDetails = $"""
+        <validation filename="in.xml">
+          <xml>
+            <messages>
+              <notice type="27" location="{NoticeLocation}" criterion="ram:BuyerReference">[BR-DE-15] Das Element "Buyer reference" (BT-10) muss übermittelt werden.</notice>
+            </messages>
+            <summary status="valid"/>
+          </xml>
+          <summary status="valid"/>
+        </validation>
+        """;
+
+    /// <summary>
+    /// Verifies that the escaped stack trace is removed from the exception message.
+    /// </summary>
+    [Fact]
+    public void WhenReportContainsStackTraceThenStackTraceIsRemoved()
+    {
+        string? sanitized = MustangReportSanitizer.Sanitize(ReportWithStackTrace);
+
+        Assert.DoesNotContain("stacktrace", sanitized, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// Verifies that the Java stack frames of the stack trace are removed.
+    /// </summary>
+    [Fact]
+    public void WhenReportContainsStackTraceThenStackFramesAreRemoved()
+    {
+        string? sanitized = MustangReportSanitizer.Sanitize(ReportWithStackTrace);
+
+        Assert.DoesNotContain("at org.mustangproject", sanitized, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// Verifies that the exception message before the stack trace is kept.
+    /// </summary>
+    [Fact]
+    public void WhenReportContainsStackTraceThenExceptionMessageIsKept()
+    {
+        string? sanitized = MustangReportSanitizer.Sanitize(ReportWithStackTrace);
+
+        Assert.Equal(ExceptionMessage, XDocument.Parse(sanitized).Descendants("exception").Single().Value);
+    }
+
+    /// <summary>
+    /// Verifies that removing the stack trace keeps the elements of the report.
+    /// </summary>
+    [Fact]
+    public void WhenReportContainsStackTraceThenElementsAreKept()
+    {
+        string? sanitized = MustangReportSanitizer.Sanitize(ReportWithStackTrace);
+
+        Assert.Equal(
+            ["validation", "xml", "messages", "exception", "summary", "messages", "summary"],
+            XDocument.Parse(sanitized).Descendants().Select(element => element.Name.LocalName));
+    }
+
+    /// <summary>
+    /// Verifies that the XML declaration of the report is kept.
+    /// </summary>
+    [Fact]
+    public void WhenReportHasDeclarationThenDeclarationIsKept()
+    {
+        string? sanitized = MustangReportSanitizer.Sanitize(ReportWithStackTrace);
+
+        Assert.StartsWith("""<?xml version="1.0" encoding="UTF-8"?>""", sanitized, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// Verifies that the path of the temporary upload file in the PDF section is replaced with a placeholder.
+    /// </summary>
+    [Fact]
+    public void WhenReportContainsTemporaryPathThenPathIsReplaced()
+    {
+        string path = Path.Combine(Path.GetTempPath(), "tmp1A2B.pdf");
+        string report = $"<validation><pdf><report><jobs><job><item><name>{path}</name></item></job></jobs></report></pdf></validation>";
+
+        string? sanitized = MustangReportSanitizer.Sanitize(report);
+
+        Assert.Equal(MustangDiagnosticsSanitizer.PathPlaceholder, XDocument.Parse(sanitized).Descendants("name").Single().Value);
+    }
+
+    /// <summary>
+    /// Verifies that a report without stack traces and paths keeps its content, including XPath locations.
+    /// </summary>
+    [Fact]
+    public void WhenReportHasNoServerDetailsThenContentIsNotChanged()
+    {
+        string? sanitized = MustangReportSanitizer.Sanitize(ReportWithoutServerDetails);
+
+        Assert.True(XNode.DeepEquals(XDocument.Parse(ReportWithoutServerDetails), XDocument.Parse(sanitized)));
+    }
+
+    /// <summary>
+    /// Verifies that an empty report is returned without changes.
+    /// </summary>
+    /// <param name="report">The empty report.</param>
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void WhenReportIsNullOrWhitespaceThenReportIsReturned(string? report)
+    {
+        string? sanitized = MustangReportSanitizer.Sanitize(report);
+
+        Assert.Equal(report, sanitized);
+    }
+
+    /// <summary>
+    /// Verifies that a malformed report throws an XmlException.
+    /// </summary>
+    [Fact]
+    public void WhenReportIsMalformedThenXmlExceptionIsThrown() => Assert.ThrowsAny<XmlException>(() => MustangReportSanitizer.Sanitize("<validation>"));
+}
