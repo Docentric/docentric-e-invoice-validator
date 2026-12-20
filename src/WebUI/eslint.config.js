@@ -21,6 +21,8 @@ export default tseslint.config(
       ...reactHooks.configs.recommended.rules,
       "react-refresh/only-export-components": ["warn", { allowConstantExport: true }],
       "@typescript-eslint/no-unused-vars": "off",
+      // API responses can contain invoice data, so do not write them to the browser console.
+      "no-console": ["error", { allow: ["error", "warn"] }],
     },
   },
   {

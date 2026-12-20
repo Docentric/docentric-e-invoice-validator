@@ -319,6 +319,14 @@ docker pull docentric/e-invoice-validator:latest
 dotnet test src/Docentric.EInvoice.Validator.slnx
 ```
 
+Check the web UI. `npm run build` does not check types, so run `npm run typecheck` before you push:
+
+```bash
+cd src/WebUI
+npm run typecheck
+npm run lint
+```
+
 ## Contributing
 
 Contributions are welcome! Please feel free to submit issues and pull requests.

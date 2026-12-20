@@ -1,11 +1,23 @@
 import { useToast } from "@/hooks/use-toast";
-import { Toast, ToastClose, ToastDescription, ToastProvider, ToastTitle, ToastViewport } from "@/components/ui/toast";
+import {
+  Toast,
+  ToastClose,
+  ToastDescription,
+  ToastProvider,
+  ToastTitle,
+  ToastViewport,
+  type ToastProps,
+} from "@/components/ui/toast";
 import { CheckCircle, XCircle, AlertCircle, Info } from "lucide-react";
 
+/**
+ * Shows the active toast messages, each with an icon for its variant.
+ * @returns The toast provider with the toasts and the toast viewport.
+ */
 export function Toaster() {
   const { toasts } = useToast();
 
-  const getIcon = (variant?: string) => {
+  const getIcon = (variant: ToastProps["variant"]) => {
     switch (variant) {
       case "success":
         return <CheckCircle className="h-5 w-5" />;

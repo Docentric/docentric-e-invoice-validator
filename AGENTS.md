@@ -138,7 +138,7 @@ dotnet restore src/Docentric.EInvoice.Validator.slnx
 dotnet build src/Docentric.EInvoice.Validator.slnx --configuration Release
 dotnet test src/Docentric.EInvoice.Validator.slnx
 dotnet run --project src/Server/RestServer.csproj
-cd src/WebUI; npm install; npm run build
+cd src/WebUI; npm install; npm run typecheck; npm run lint; npm run build
 ```
 
 - Prerequisites: .NET 10 SDK, Node.js 20+, JRE 11+, Docker (optional), Python 3.10+ (optional, for the writing scanner).
@@ -157,6 +157,7 @@ publish in Release configuration only (linux/win/osx, x64 + arm64, self-containe
 - Use `npm ci` (not `npm install`) and `--no-restore`/`--no-build` where already established; keep `timeout-minutes` and `concurrency` settings.
 - Validate workflow changes on a branch and check the Actions run before requesting review.
 - The build job also runs `dotnet format --verify-no-changes` and `npm run lint`. Both are currently non-blocking (`continue-on-error`) because of existing violations. Run them locally before pushing, do not add new violations, and remove `continue-on-error` once the existing ones are fixed.
+- The build job runs `npm run typecheck` (TypeScript strict mode). This step blocks the build. `npm run build` does not check types, so run `npm run typecheck` locally before pushing.
 
 ### Branch protection (repository settings, configured by a maintainer)
 
