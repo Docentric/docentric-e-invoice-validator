@@ -91,14 +91,16 @@ public class MustangReportSanitizerTests
     }
 
     /// <summary>
-    /// Verifies that the XML declaration of the report is kept.
+    /// Verifies that removing the stack trace keeps the XML declaration, the line breaks and the other text of the report.
     /// </summary>
     [Fact]
-    public void WhenReportHasDeclarationThenDeclarationIsKept()
+    public void WhenReportContainsStackTraceThenOnlyStackTraceIsRemoved()
     {
-        string? sanitized = MustangReportSanitizer.Sanitize(ReportWithStackTrace);
+        const string report = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n\n<validation>\n  <exception type=\"22\">Message&lt;stacktrace&gt;java.lang.NullPointerException at org.mustangproject.Main.main(Main.java:1)&lt;/stacktrace&gt;</exception>\n</validation>";
 
-        Assert.StartsWith("""<?xml version="1.0" encoding="UTF-8"?>""", sanitized, StringComparison.Ordinal);
+        string? sanitized = MustangReportSanitizer.Sanitize(report);
+
+        Assert.Equal("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n\n<validation>\n  <exception type=\"22\">Message</exception>\n</validation>", sanitized);
     }
 
     /// <summary>
@@ -116,14 +118,14 @@ public class MustangReportSanitizerTests
     }
 
     /// <summary>
-    /// Verifies that a report without stack traces and paths keeps its content, including XPath locations.
+    /// Verifies that a report without stack traces and paths is returned without changes, including XPath locations and formatting.
     /// </summary>
     [Fact]
-    public void WhenReportHasNoServerDetailsThenContentIsNotChanged()
+    public void WhenReportHasNoServerDetailsThenReportIsNotChanged()
     {
         string? sanitized = MustangReportSanitizer.Sanitize(ReportWithoutServerDetails);
 
-        Assert.True(XNode.DeepEquals(XDocument.Parse(ReportWithoutServerDetails), XDocument.Parse(sanitized)));
+        Assert.Equal(ReportWithoutServerDetails, sanitized);
     }
 
     /// <summary>

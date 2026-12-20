@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Text;
 using System.Text.RegularExpressions;
+using System.Xml;
 using System.Xml.Linq;
 
 namespace Docentric.EInvoice.Validator.RestServer.Services;
@@ -11,7 +12,8 @@ namespace Docentric.EInvoice.Validator.RestServer.Services;
 /// <remarks>
 /// Mustang CLI adds the Java stack trace of an exception to the message as escaped text
 /// (<c>&lt;stacktrace&gt;...&lt;/stacktrace&gt;</c>). The stack trace and absolute file system paths are removed
-/// from all text values and attribute values. The XML structure and the validation messages stay the same.
+/// from all text values and attribute values. The XML structure, the validation messages and the line breaks stay the same.
+/// A report without stack traces and paths is returned without changes, so that its formatting stays the same.
 /// </remarks>
 public static partial class MustangReportSanitizer
 {
@@ -21,7 +23,7 @@ public static partial class MustangReportSanitizer
     /// <param name="reportXml">The XML report written by the Mustang CLI.</param>
     /// <returns>
     /// The sanitized report, or <paramref name="reportXml"/> without changes when it is <see langword="null"/>,
-    /// empty or contains only white space.
+    /// empty, contains only white space or contains no stack traces and paths.
     /// </returns>
     /// <exception cref="System.Xml.XmlException">Thrown when <paramref name="reportXml"/> is not well-formed XML.</exception>
     [return: NotNullIfNotNull(nameof(reportXml))]
@@ -31,19 +33,45 @@ public static partial class MustangReportSanitizer
             return reportXml;
 
         XDocument document = XDocument.Parse(reportXml, LoadOptions.PreserveWhitespace);
+        bool isChanged = false;
 
-        foreach (XText text in document.DescendantNodes().OfType<XText>().ToList())
-            text.Value = SanitizeValue(text.Value);
+        foreach (XText text in document.DescendantNodes().OfType<XText>())
+        {
+            string sanitized = SanitizeValue(text.Value);
+            if (sanitized == text.Value)
+                continue;
 
-        foreach (XAttribute attribute in document.Descendants().Attributes().ToList())
-            attribute.Value = SanitizeValue(attribute.Value);
+            text.Value = sanitized;
+            isChanged = true;
+        }
 
+        foreach (XAttribute attribute in document.Descendants().Attributes())
+        {
+            string sanitized = SanitizeValue(attribute.Value);
+            if (sanitized == attribute.Value)
+                continue;
+
+            attribute.Value = sanitized;
+            isChanged = true;
+        }
+
+        return isChanged ? Serialize(document) : reportXml;
+    }
+
+    // Writes the line breaks as they are in the parsed report. The default writer settings replace them with
+    // Environment.NewLine, which makes the output different on Windows and Linux.
+    private static string Serialize(XDocument document)
+    {
         StringBuilder builder = new();
         if (document.Declaration is not null)
-            builder.Append(document.Declaration).Append('\n');
+            builder.Append(document.Declaration);
 
-        foreach (XNode node in document.Nodes())
-            builder.Append(node.ToString(SaveOptions.DisableFormatting));
+        XmlWriterSettings settings = new() { OmitXmlDeclaration = true, NewLineHandling = NewLineHandling.None };
+        using (XmlWriter writer = XmlWriter.Create(builder, settings))
+        {
+            foreach (XNode node in document.Nodes())
+                node.WriteTo(writer);
+        }
 
         return builder.ToString();
     }
