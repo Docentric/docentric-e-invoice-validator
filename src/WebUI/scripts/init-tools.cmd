@@ -13,7 +13,7 @@ cd /d "%PROJECT_ROOT%"
 where "%~1" >nul 2>&1
 if !errorlevel! neq 0 (
     echo [init] ERROR: %~2 ('%~1') is not available on PATH. >&2
-    echo [init] Please install Node.js 18+ (which bundles npm) before continuing. >&2
+    echo [init] Please install Node.js 22+ (which bundles npm) before continuing. >&2
     exit /b 1
 )
 goto :eof

@@ -70,7 +70,7 @@ Explicit mappings such as `-p 18889:8080` work as before.
 
 For local development, you need:
 - .NET 10 SDK (`global.json` pins the build to the latest installed .NET 10 SDK, also when a newer SDK is installed)
-- Node.js 20.x or later
+- Node.js 22.x or later
 - Java Runtime Environment (JRE) 11 or later
 - Docker (for containerized deployment)
 - Visual Studio 2026 or JetBrains Rider (recommended IDEs)
