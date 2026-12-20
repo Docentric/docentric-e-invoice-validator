@@ -90,6 +90,20 @@ public class MustangDiagnosticsSanitizerTests
     }
 
     /// <summary>
+    /// Verifies that a file URL without a slash after "file:" is fully replaced when it contains the temporary
+    /// directory of the server. The known directory is replaced first, so only the placeholder follows "file:".
+    /// </summary>
+    [Fact]
+    public void WhenDiagnosticsContainTemporaryFileUrlWithoutSlashThenUrlIsReplaced()
+    {
+        string url = "file:" + Path.Combine(Path.GetTempPath(), "tmp1A2B.tmp").Replace('\\', '/');
+
+        string? sanitized = MustangDiagnosticsSanitizer.Sanitize($"Source XML set to {url}");
+
+        Assert.Equal("Source XML set to <file>", sanitized);
+    }
+
+    /// <summary>
     /// Verifies that a path in the temporary directory of the server is fully replaced.
     /// </summary>
     [Fact]
@@ -103,13 +117,16 @@ public class MustangDiagnosticsSanitizerTests
     }
 
     /// <summary>
-    /// Verifies that text without paths, including URLs, relative names and dates, is not changed.
+    /// Verifies that text without paths, including URLs, relative names, dates and the word "file" followed by a
+    /// colon, is not changed.
     /// </summary>
     /// <param name="diagnostics">The diagnostics without an absolute path.</param>
     [Theory]
     [InlineData("See https://www.mustangproject.org/commandline/ for details")]
     [InlineData("[ERROR] [BR-CO-15] Invoice total amount with VAT = Invoice total amount without VAT + Invoice total VAT amount.")]
     [InlineData("File in.xml is valid and/or complete on 2024/01/31")]
+    [InlineData("Could not read file: invoice.xml")]
+    [InlineData("Input file:invoice.xml")]
     public void WhenDiagnosticsContainNoPathThenTextIsNotChanged(string diagnostics)
     {
         string? sanitized = MustangDiagnosticsSanitizer.Sanitize(diagnostics);

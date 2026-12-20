@@ -123,8 +123,9 @@ public static partial class MustangDiagnosticsSanitizer
     private static partial Regex QuotedUnixPathRegex();
 
     // File URLs, also inside JAR URLs ("jar:file:/C:/app/Mustang-CLI.jar!/xslt/..."). A known directory in the URL
-    // is already replaced, so the placeholder after "file:/" is part of the match.
-    [GeneratedRegex(@"(?<![\w])(jar:)?file:/*(" + PathPlaceholder + ")?" + PathTailPattern, RegexOptions.CultureInvariant | RegexOptions.IgnoreCase)]
+    // is already replaced, so the placeholder after "file:/" or "file:" is part of the match. A slash or the
+    // placeholder must follow "file:", so that text such as "Cannot read file: in.xml" does not change.
+    [GeneratedRegex(@"(?<![\w])(jar:)?file:(/+(" + PathPlaceholder + ")?|" + PathPlaceholder + ")" + PathTailPattern, RegexOptions.CultureInvariant | RegexOptions.IgnoreCase)]
     private static partial Regex FileUrlRegex();
 
     // Absolute Unix paths at the start of a token. A path after "//" is not changed, so URLs stay readable.
