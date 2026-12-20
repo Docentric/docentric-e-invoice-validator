@@ -141,7 +141,7 @@ dotnet run --project src/Server/RestServer.csproj
 cd src/WebUI; npm install; npm run typecheck; npm run lint; npm run build
 ```
 
-- Prerequisites: .NET 10 SDK, Node.js 22+, JRE 11+, Docker (optional), Python 3.10+ (optional, for the writing scanner).
+- Prerequisites: .NET 10 SDK, Node.js 26+, JRE 11+, Docker (optional), Python 3.10+ (optional, for the writing scanner).
 - Docker: `src/docker-build.ps1`, `src/docker-run.ps1` (app on `http://localhost:18889`).
 - Before finishing a change: build succeeds without new warnings, tests pass, and docs are updated.
 
@@ -208,7 +208,7 @@ npm audit fix
 
 - Prefer `npm audit fix` (non-breaking); use `--force` only deliberately, reviewing the changelog and fixing resulting breakage.
 - Always commit `package-lock.json` with `package.json` changes; CI uses `npm ci`.
-- Use an active LTS Node.js version (22+; keep CI `NODE_VERSION`, the Docker image, the README prerequisites and `engines` in `package.json` in sync when upgrading).
+- Use an active LTS Node.js version (26+; keep CI `NODE_VERSION`, the Docker image, the README prerequisites and `engines` in `package.json` in sync when upgrading).
 - Do not add packages without need; remove unused ones. Prefer maintained packages with no open advisories.
 - Rebuild the UI (`npm run build`) and verify it loads after dependency updates; never edit `wwwroot/assets/*` manually.
 
