@@ -68,6 +68,11 @@ public class MustangDiagnosticsSanitizerTests
     [InlineData(@"Cannot read 'D:\My Invoices\in.pdf' now", "Cannot read '<file>' now")]
     [InlineData("Cannot read \"/usr/lib/jvm/java 21/conf/security/java.security\" now", "Cannot read \"<file>\" now")]
     [InlineData("Loaded file:///opt/mustang/x.xslt now", "Loaded <file> now")]
+    [InlineData(@"Cannot read ""D:\Invoice Archive\O'Brien\invoice.xml"" now", "Cannot read \"<file>\" now")]
+    [InlineData("Cannot read \"/opt/O'Brien dir/a.xml\" now", "Cannot read \"<file>\" now")]
+    [InlineData("Loaded \"file:/C:/Program Files/Java/conf/security/java.security\" now", "Loaded \"<file>\" now")]
+    [InlineData("Loaded \"jar:file:/C:/My App/Mustang-CLI-2.27.0.jar!/xslt/a.xslt\" now", "Loaded \"<file>\" now")]
+    [InlineData("Loaded 'file:/opt/my app/a.xml' now", "Loaded '<file>' now")]
     public void WhenDiagnosticsContainPathThenPathIsReplaced(string diagnostics, string expected)
     {
         string? sanitized = MustangDiagnosticsSanitizer.Sanitize(diagnostics);
@@ -104,6 +109,20 @@ public class MustangDiagnosticsSanitizerTests
     }
 
     /// <summary>
+    /// Verifies that a quoted file URL in the temporary directory of the server is fully replaced when the file name
+    /// contains a space.
+    /// </summary>
+    [Fact]
+    public void WhenDiagnosticsContainQuotedTemporaryFileUrlWithSpaceThenUrlIsReplaced()
+    {
+        string url = "file:/" + Path.Combine(Path.GetTempPath(), "tmp 1A2B.tmp").Replace('\\', '/');
+
+        string? sanitized = MustangDiagnosticsSanitizer.Sanitize($"Source XML set to \"{url}\"");
+
+        Assert.Equal("Source XML set to \"<file>\"", sanitized);
+    }
+
+    /// <summary>
     /// Verifies that a path in the temporary directory of the server is fully replaced.
     /// </summary>
     [Fact]
@@ -127,6 +146,7 @@ public class MustangDiagnosticsSanitizerTests
     [InlineData("File in.xml is valid and/or complete on 2024/01/31")]
     [InlineData("Could not read file: invoice.xml")]
     [InlineData("Input file:invoice.xml")]
+    [InlineData("Could not read file: \"in.xml\"")]
     public void WhenDiagnosticsContainNoPathThenTextIsNotChanged(string diagnostics)
     {
         string? sanitized = MustangDiagnosticsSanitizer.Sanitize(diagnostics);

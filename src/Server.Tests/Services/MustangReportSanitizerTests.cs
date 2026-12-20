@@ -118,6 +118,19 @@ public class MustangReportSanitizerTests
     }
 
     /// <summary>
+    /// Verifies that a quoted file URL with a space in a report message is fully replaced with a placeholder.
+    /// </summary>
+    [Fact]
+    public void WhenReportContainsQuotedFileUrlWithSpaceThenUrlIsReplaced()
+    {
+        const string report = "<validation><messages><exception type=\"9\">Cannot read \"file:/C:/Program Files/Java/conf/security/java.security\"</exception></messages></validation>";
+
+        string? sanitized = MustangReportSanitizer.Sanitize(report);
+
+        Assert.Equal("Cannot read \"<file>\"", XDocument.Parse(sanitized).Descendants("exception").Single().Value);
+    }
+
+    /// <summary>
     /// Verifies that a report without stack traces and paths is returned without changes, including XPath locations and formatting.
     /// </summary>
     [Fact]

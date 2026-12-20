@@ -20,8 +20,10 @@ public static partial class MustangDiagnosticsSanitizer
     // The characters after a path prefix that still belong to the path.
     private const string PathTailPattern = @"[^\s""'<>|)\],;]*";
 
-    // The characters of a quoted path. A quoted path can contain spaces.
-    private const string QuotedPathTailPattern = @"[^""'\r\n<>|]*";
+    // The characters of a quoted path. A quoted path can contain spaces, and a double-quoted path can contain an
+    // apostrophe, so the path ends only at the quote that opened it. A single-quoted path with an apostrophe is
+    // ambiguous, and the replacement stops at the apostrophe.
+    private const string QuotedPathTailPattern = @"(?:(?!\k<quote>)[^\r\n<>|])*";
 
     private const string QuotedPathReplacement = "${quote}" + PathPlaceholder + "${quote}";
 
@@ -74,7 +76,9 @@ public static partial class MustangDiagnosticsSanitizer
     {
         // A quoted path can contain spaces, so the complete quoted path is replaced first.
         // A generic pattern stops at the first space and would leave the rest of the path in the text.
-        string result = QuotedWindowsPathRegex().Replace(text, QuotedPathReplacement);
+        // A quoted file URL cannot be an XPath location, so it is also replaced in validation reports.
+        string result = QuotedFileUrlRegex().Replace(text, QuotedPathReplacement);
+        result = QuotedWindowsPathRegex().Replace(result, QuotedPathReplacement);
         if (includeUnixPaths)
             result = QuotedUnixPathRegex().Replace(result, QuotedPathReplacement);
 
@@ -117,6 +121,12 @@ public static partial class MustangDiagnosticsSanitizer
     // Quoted drive paths and UNC paths, for example "C:\Program Files\Java\conf\security\java.security".
     [GeneratedRegex(@"(?<quote>[""'])((?<![\w])[A-Za-z]:[\\/]|\\\\[^\s\\""']+\\)" + QuotedPathTailPattern + @"\k<quote>", RegexOptions.CultureInvariant)]
     private static partial Regex QuotedWindowsPathRegex();
+
+    // Quoted file URLs, also inside JAR URLs, for example "file:/C:/Program Files/Java/conf/security/java.security"
+    // or "jar:file:/C:/My App/Mustang-CLI.jar!/xslt/a.xslt". A slash must follow "file:", so that text such as
+    // 'file: "in.xml"' does not change.
+    [GeneratedRegex(@"(?<quote>[""'])(jar:)?file:/" + QuotedPathTailPattern + @"\k<quote>", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase)]
+    private static partial Regex QuotedFileUrlRegex();
 
     // Quoted absolute Unix paths, for example "/usr/lib/jvm/java 21/conf/security/java.security".
     [GeneratedRegex(@"(?<quote>[""'])/(?!/)" + QuotedPathTailPattern + @"\k<quote>", RegexOptions.CultureInvariant)]
