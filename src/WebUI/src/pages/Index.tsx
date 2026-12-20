@@ -6,13 +6,6 @@ import { useToast } from "@/hooks/use-toast";
 import { AlertCircle, Beaker, CheckCircle, Download, FileText, MinusCircle, Upload, XCircle } from "lucide-react";
 import { useEffect, useState } from "react";
 
-interface ValidationResult {
-  exitCode: number;
-  status: "valid" | "invalid" | "unknown";
-  xml: string;
-  stderr: string;
-}
-
 /** Health check result interface */
 interface ServerHealthResult {
   /** Indicates if the server is healthy */
@@ -132,6 +125,11 @@ type OperationResultMap = {
   "convert-xml-to-pdf": ConvertXmlToPdfResult;
 };
 
+/**
+ * Start page. Shows the server status and lets the user validate a PDF or XML e-invoice, extract the XML from a PDF,
+ * or convert an XML e-invoice to PDF.
+ * @returns The page content.
+ */
 const Index = () => {
   const simulationModeEnabled: boolean = false;
   const [file, setFile] = useState<File | null>(null);
@@ -155,9 +153,8 @@ const Index = () => {
     };
   };
 
-  // type OperationType = "validate-pdf" | "validate-xml" | "extract" | "convert-xml-to-pdf";
-  const getApiEndPoint = (operation) => {
-    const apiEndpoints = {
+  const getApiEndPoint = (operation: OperationType | "health"): string => {
+    const apiEndpoints: Record<OperationType | "health", string> = {
       "validate-pdf": "api/pdf/validate-zugferd",
       "validate-xml": "api/xml/validate",
       "extract": "api/pdf/extract-zugferd-xml",
