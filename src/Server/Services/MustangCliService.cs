@@ -1,13 +1,18 @@
 using System.ComponentModel;
 using System.Diagnostics;
 
+using Docentric.EInvoice.Validator.RestServer.Configuration;
+
+using Microsoft.Extensions.Options;
+
 namespace Docentric.EInvoice.Validator.RestServer.Services;
 
 /// <summary>
 /// Provides methods for executing Mustang CLI commands to validate and extract ZuGFeRD/Factur-X data.
 /// </summary>
 /// <param name="logger">The logger instance for logging information and errors.</param>
-public sealed class MustangCliService(ILogger<MustangCliService> logger)
+/// <param name="options">The settings for the Java process, for example the maximum heap size.</param>
+public sealed class MustangCliService(ILogger<MustangCliService> logger, IOptions<MustangCliOptions> options)
 {
     /// <summary>
     /// The output language used when none is specified.
@@ -19,7 +24,7 @@ public sealed class MustangCliService(ILogger<MustangCliService> logger)
     /// </summary>
     public static readonly IReadOnlySet<string> SupportedLanguages = new HashSet<string>(["en", "fr", "de"], StringComparer.OrdinalIgnoreCase);
 
-    private const string JavaMaxMemory = "-Xmx1G";
+    private const string JavaMaxHeapSizeOption = "-Xmx";
     private const string FileEncoding = "-Dfile.encoding=UTF-8";
 
     // Short-lived CLI process: fast startup matters more than peak throughput.
@@ -109,7 +114,7 @@ public sealed class MustangCliService(ILogger<MustangCliService> logger)
         ProcessStartInfo processStartInfo = new()
         {
             FileName = JavaLocator.GetExecutable(),
-            ArgumentList = { JavaMaxMemory, JavaFastStartup, JavaSerialGc, FileEncoding, "-jar", mustangJarFile },
+            ArgumentList = { JavaMaxHeapSizeOption + options.Value.JavaMaxHeapSize, JavaFastStartup, JavaSerialGc, FileEncoding, "-jar", mustangJarFile },
             RedirectStandardOutput = true,
             RedirectStandardError = true,
             UseShellExecute = false,

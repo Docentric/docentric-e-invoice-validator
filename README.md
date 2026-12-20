@@ -211,6 +211,18 @@ Responses never contain stack traces or server file paths. The server writes the
 
 The setting `Https:UseRedirection` (environment variable `Https__UseRedirection`) enables HTTPS redirection, and HSTS outside the Development environment. It is `false` in `appsettings.json` and in the Docker image, because these configurations have only an HTTP endpoint. It is `true` in `appsettings.Development.json`. Set it to `true` only when the server has an HTTPS endpoint.
 
+### Java Heap Size
+
+The server runs the Mustang CLI in a Java process with a maximum heap size of 1 GB (`-Xmx1G`). A large invoice can need more memory. Then the Mustang CLI stops with `java.lang.OutOfMemoryError: Java heap space` in its error output.
+
+The setting `MustangCli:JavaMaxHeapSize` (environment variable `MustangCli__JavaMaxHeapSize`) sets the maximum heap size. The value has the format of the Java option `-Xmx` without the option name: a number and an optional unit `k`, `m` or `g` (upper or lower case), for example `512m`, `2G` or `4096M`. A number without a unit is in bytes. The default is `1G`. The server does not start if the value has a different format.
+
+```bash
+docker run -p 18889:8080 -e MustangCli__JavaMaxHeapSize=2G docentric/e-invoice-validator:latest
+```
+
+Each request starts its own Java process, so requests that run at the same time can each use this amount of memory. The memory limit of the container must be larger than the Java heap plus the memory of the .NET server. In `docker-compose.yml` the limit is `2G` (`deploy.resources.limits.memory`). Increase it when you increase the heap size.
+
 ## Architecture
 
 The solution consists of two main components:
