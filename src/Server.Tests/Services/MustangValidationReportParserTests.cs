@@ -166,6 +166,7 @@ public class MustangValidationReportParserTests
     [InlineData("8", ErrorCode.InvalidFileFormat)]
     [InlineData("9", ErrorCode.IoExceptionXml)]
     [InlineData("20", ErrorCode.NotAPdf)]
+    [InlineData("22", ErrorCode.GenericXmlValidationException)]
     public void WhenReportContainsInputErrorThenErrorCodeIsReturned(string type, ErrorCode expected)
     {
         ErrorCode? result = MustangValidationReportParser.FindInputError(
@@ -175,11 +176,59 @@ public class MustangValidationReportParserTests
     }
 
     /// <summary>
-    /// Verifies that errors in the invoice content are not input errors.
+    /// Verifies that a Mustang exception that shows an input problem maps to the matching error code.
+    /// Mustang CLI writes an exception, for example, for malformed XML (type 8) and for a PDF without embedded XML (type 17).
+    /// </summary>
+    /// <param name="type">The Mustang error type of the exception in the report.</param>
+    /// <param name="expected">The expected error code.</param>
+    [Theory]
+    [InlineData("3", ErrorCode.XmlDataNotFound)]
+    [InlineData("7", ErrorCode.IoExceptionPdf)]
+    [InlineData("8", ErrorCode.InvalidFileFormat)]
+    [InlineData("9", ErrorCode.IoExceptionXml)]
+    [InlineData("17", ErrorCode.XmlDataNotFound)]
+    [InlineData("22", ErrorCode.GenericXmlValidationException)]
+    public void WhenReportContainsInputExceptionThenErrorCodeIsReturned(string type, ErrorCode expected)
+    {
+        ErrorCode? result = MustangValidationReportParser.FindInputError(
+            Report("invalid", null, "invalid", $"""<messages><exception type="{type}">Message</exception></messages>"""));
+
+        Assert.Equal(expected, result);
+    }
+
+    /// <summary>
+    /// Verifies that a Mustang exception with a content error type is not an input error.
+    /// </summary>
+    [Fact]
+    public void WhenReportContainsContentExceptionThenNoInputErrorIsReturned()
+    {
+        ErrorCode? result = MustangValidationReportParser.FindInputError(
+            Report("invalid", null, "invalid", """<messages><exception type="24">Message</exception></messages>"""));
+
+        Assert.Null(result);
+    }
+
+    /// <summary>
+    /// Verifies that the first input finding is returned when the report contains errors and exceptions.
+    /// </summary>
+    [Fact]
+    public void WhenReportContainsErrorsAndExceptionsThenFirstInputFindingIsReturned()
+    {
+        const string messages = """<messages><error type="4">Rule</error><exception type="17">XML could not be extracted</exception><error type="20">Not a PDF</error></messages>""";
+
+        ErrorCode? result = MustangValidationReportParser.FindInputError(Report("invalid", "valid", null, messages));
+
+        Assert.Equal(ErrorCode.XmlDataNotFound, result);
+    }
+
+    /// <summary>
+    /// Verifies that errors in the invoice content are not input errors. An error of type 17 is a context error
+    /// in the content, for example XMP metadata that does not agree with the XML.
     /// </summary>
     /// <param name="type">The Mustang error type in the report, or an attribute value that is not a number.</param>
     [Theory]
     [InlineData("4")]
+    [InlineData("17")]
     [InlineData("18")]
     [InlineData("24")]
     [InlineData("")]

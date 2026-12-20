@@ -18,10 +18,10 @@ public class PdfEndpointsTests(RestServerFactory factory) : IClassFixture<RestSe
         "3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 200]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n";
 
     /// <summary>
-    /// Verifies that validating a PDF without an embedded invoice returns 200 OK, because the validation completed.
+    /// Verifies that validating a PDF without an embedded invoice returns 400 Bad Request, the same as the extract endpoint.
     /// </summary>
     [Fact]
-    public async Task WhenPdfHasNoEmbeddedInvoiceThenValidateReturnsOk()
+    public async Task WhenPdfHasNoEmbeddedInvoiceThenValidateReturnsBadRequest()
     {
         Assert.SkipUnless(JavaTestHelper.IsJavaInstalled, JavaTestHelper.SkipReason);
         using HttpClient client = factory.CreateApiClient();
@@ -29,7 +29,23 @@ public class PdfEndpointsTests(RestServerFactory factory) : IClassFixture<RestSe
 
         using HttpResponseMessage response = await client.PostAsync("/api/pdf/validate-zugferd", form, TestContext.Current.CancellationToken);
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    /// <summary>
+    /// Verifies that validating a PDF without an embedded invoice returns the XmlDataNotFound error code.
+    /// </summary>
+    [Fact]
+    public async Task WhenPdfHasNoEmbeddedInvoiceThenValidateErrorCodeIsXmlDataNotFound()
+    {
+        Assert.SkipUnless(JavaTestHelper.IsJavaInstalled, JavaTestHelper.SkipReason);
+        using HttpClient client = factory.CreateApiClient();
+        using MultipartFormDataContent form = MultipartContentFactory.CreateFile(PdfWithoutInvoice, "plain.pdf");
+
+        using HttpResponseMessage response = await client.PostAsync("/api/pdf/validate-zugferd", form, TestContext.Current.CancellationToken);
+        PdfFileValidationResponse? body = await response.Content.ReadFromJsonAsync<PdfFileValidationResponse>(TestContext.Current.CancellationToken);
+
+        Assert.Equal(ErrorCode.XmlDataNotFound, body?.ErrorCode);
     }
 
     /// <summary>

@@ -26,6 +26,9 @@ public sealed record MustangValidationStatuses(string Overall, string Pdf, strin
 /// </summary>
 public static class MustangValidationReportParser
 {
+    private static readonly XName ErrorElement = "error";
+    private static readonly XName ExceptionElement = "exception";
+
     /// <summary>
     /// Extracts the overall, PDF and XML statuses from the report.
     /// </summary>
@@ -52,8 +55,9 @@ public static class MustangValidationReportParser
     }
 
     /// <summary>
-    /// Finds the first error in the report that shows that the input file cannot be validated as an e-invoice
-    /// (for example a missing file, an unknown root element or a file that is not a PDF).
+    /// Finds the first <c>error</c> or <c>exception</c> element in the report that shows that the input file
+    /// cannot be validated as an e-invoice (for example a missing file, an unknown root element, a PDF without
+    /// embedded XML or an XML file that Mustang CLI cannot process).
     /// </summary>
     /// <param name="reportXml">The XML report written by the Mustang CLI.</param>
     /// <returns>
@@ -66,28 +70,40 @@ public static class MustangValidationReportParser
         if (string.IsNullOrWhiteSpace(reportXml))
             return null;
 
-        // Mustang CLI writes its error types only as <error type="N"> in the report, never as exit codes.
+        // Mustang CLI writes its error types only as <error type="N"> or <exception type="N"> in the report,
+        // never as exit codes. The severity of a finding sets the element name.
         // See: https://www.mustangproject.org/commandline/#validate
         return XDocument.Parse(reportXml)
-            .Descendants("error")
-            .Select(error => int.TryParse(error.Attribute("type")?.Value, NumberStyles.None, CultureInfo.InvariantCulture, out int type)
-                ? MapInputErrorType(type)
-                : null)
+            .Descendants()
+            .Where(finding => finding.Name == ErrorElement || finding.Name == ExceptionElement)
+            .Select(MapInputError)
             .FirstOrDefault(errorCode => errorCode is not null);
     }
 
-    private static ErrorCode? MapInputErrorType(int type) => type switch
+    private static ErrorCode? MapInputError(XElement finding)
     {
-        1 => ErrorCode.FileNotFound,
-        3 => ErrorCode.XmlDataNotFound,
-        // Type 5 ("File too small") is reported for well-formed XML that is not an e-invoice.
-        5 => ErrorCode.InvalidFileFormat,
-        7 => ErrorCode.IoExceptionPdf,
-        8 => ErrorCode.InvalidFileFormat,
-        9 => ErrorCode.IoExceptionXml,
-        20 => ErrorCode.NotAPdf,
-        _ => null
-    };
+        if (!int.TryParse(finding.Attribute("type")?.Value, NumberStyles.None, CultureInfo.InvariantCulture, out int type))
+            return null;
+
+        return type switch
+        {
+            1 => ErrorCode.FileNotFound,
+            3 => ErrorCode.XmlDataNotFound,
+            // Type 5 ("File too small") is reported for well-formed XML that is not an e-invoice.
+            5 => ErrorCode.InvalidFileFormat,
+            7 => ErrorCode.IoExceptionPdf,
+            8 => ErrorCode.InvalidFileFormat,
+            9 => ErrorCode.IoExceptionXml,
+            // Type 17 is a context error. As an error it is a content finding (for example XMP metadata that does
+            // not agree with the XML). As an exception it means that the PDF has no embedded XML, so it agrees
+            // with the result of the extract endpoint.
+            17 when finding.Name == ExceptionElement => ErrorCode.XmlDataNotFound,
+            20 => ErrorCode.NotAPdf,
+            // Type 22 means that the XML validation stopped with an exception, so the validation is not complete.
+            22 => ErrorCode.GenericXmlValidationException,
+            _ => null
+        };
+    }
 
     // The signature element's location in the report is not fixed, so search all descendants.
     private static string GetSignatureStatus(XElement? root)
