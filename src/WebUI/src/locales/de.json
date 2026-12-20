@@ -3,7 +3,7 @@
     "switchLabel": "Sprache"
   },
   "header": {
-    "description": "Ein schlanker REST-API-Wrapper für die <weblink>Mustang-Project CLI</weblink> zum Validieren von ZuGFeRD-, Factur-X- und UBL-Dokumenten."
+    "description": "Ein schlanker REST-API-Wrapper für die <weblink>Mustang-Project-CLI</weblink> zum Validieren von ZuGFeRD-, Factur-X- und UBL-Dokumenten."
   },
   "health": {
     "checking": "Wird geprüft...",
@@ -23,17 +23,17 @@
     "processing": "Wird verarbeitet...",
     "validate-pdf": {
       "label": "PDF validieren",
-      "hint": "Validierung von ZuGFeRD-PDF",
+      "hint": "Validierung von ZuGFeRD-PDF-Dateien",
       "resultTitle": "PDF-Validierung"
     },
     "validate-xml": {
       "label": "XML validieren",
-      "hint": "Validierung von Factur-X- oder UBL-XML",
+      "hint": "Validierung von Factur-X- oder UBL-XML-Dateien",
       "resultTitle": "XML-Validierung"
     },
     "extract": {
       "label": "XML aus PDF extrahieren",
-      "hint": "XML aus ZuGFeRD-PDF extrahieren",
+      "hint": "XML aus einer ZuGFeRD-PDF-Datei extrahieren",
       "resultTitle": "XML-Extraktion"
     },
     "convert-xml-to-pdf": {
@@ -46,7 +46,7 @@
     "valid": "gültig",
     "invalid": "ungültig",
     "xmlInvoice": "XML-Rechnung",
-    "pdfWarningOnly": "(nur Warnung - gültig nach BR-FX-DE-03)",
+    "pdfWarningOnly": "(nur Warnung - gültig gemäß BR-FX-DE-03)",
     "signature": "Signatur",
     "extractedXml": "Extrahiertes XML",
     "generatedPdf": "Erzeugtes PDF-Dokument in Base64-Kodierung",
@@ -62,7 +62,7 @@
     "xmlDownloaded": "Die XML-Datei wurde heruntergeladen",
     "noFileTitle": "Keine Datei ausgewählt",
     "noFileDescription": "Bitte wählen Sie eine PDF- oder XML-Datei aus",
-    "invalidFileTypeTitle": "Falscher Dateityp",
+    "invalidFileTypeTitle": "Ungültiger Dateityp",
     "xmlFileRequired": "Bitte wählen Sie für diesen Vorgang eine XML-Datei aus",
     "pdfFileRequired": "Bitte wählen Sie für diesen Vorgang eine PDF-Datei aus",
     "extractSucceeded": "XML aus {{fileName}} ({{fileSize}} KB) in {{duration}} extrahiert",
@@ -71,7 +71,7 @@
     "convertFailed": "PDF-Erzeugung nach {{duration}} fehlgeschlagen. {{error}}",
     "validationFailed": "Validierung nach {{duration}} fehlgeschlagen. {{error}}",
     "fileValid": "{{fileName}} ({{fileSize}} KB) ist gültig. Verarbeitet in {{duration}}",
-    "fileValidWithPdfWarnings": "{{fileName}} ({{fileSize}} KB) ist gültig. PDF/A-3 hat Warnungen (BR-FX-DE-03). Verarbeitet in {{duration}}",
+    "fileValidWithPdfWarnings": "{{fileName}} ({{fileSize}} KB) ist gültig. Die PDF/A-3-Prüfung ergab Warnungen (BR-FX-DE-03). Verarbeitet in {{duration}}",
     "fileInvalid": "{{fileName}} ({{fileSize}} KB) ist ungültig. Verarbeitet in {{duration}}",
     "errorCode": "Fehlercode: {{errorCode}}",
     "operationFailedTitle": "Vorgang fehlgeschlagen",
@@ -81,8 +81,8 @@
     "durationSeconds": "{{value}} s"
   },
   "errors": {
-    "responseWithoutDetails": "Der Server hat HTTP {{status}} ohne Details zurückgegeben.",
-    "responseUnreadable": "Der Server hat HTTP {{status}} mit einer Antwort zurückgegeben, die nicht gelesen werden kann."
+    "responseWithoutDetails": "Der Server hat den HTTP-Status {{status}} ohne Details zurückgegeben.",
+    "responseUnreadable": "Der Server hat den HTTP-Status {{status}} mit einer nicht lesbaren Antwort zurückgegeben."
   },
   "samples": {
     "title": "Beispieldateien",
@@ -101,7 +101,7 @@
     "title": "Lizenzinformationen",
     "openSourceTitle": "Open-Source-Lizenzen",
     "openSourceDescription": "Dieses Projekt und seine Abhängigkeiten stehen unter Open-Source-Lizenzen",
-    "projectLicenseTitle": "Lizenz des Projekts (MIT)",
+    "projectLicenseTitle": "Projektlizenz (MIT)",
     "thirdPartyTitle": "Komponenten von Drittanbietern",
     "mustangDescription": "Dieses Projekt verwendet die CLI des Mustang-Projekts für die Validierung von ZUGFeRD, Factur-X und UBL sowie für die PDF/A-Verarbeitung.",
     "projectLabel": "Projekt:",
@@ -114,7 +114,7 @@
     "lovableDescription": "Besonderer Dank gilt der <weblink>Plattform Lovable</weblink> für die schnellere Entwicklung, die bessere Codequalität und einen insgesamt angenehmeren Projektverlauf."
   },
   "footer": {
-    "text": "Docentric Dokumentvalidator für ZuGFeRD, Factur-X und UBL"
+    "text": "Docentric-Validator für ZuGFeRD-, Factur-X- und UBL-Dokumente"
   },
   "notFound": {
     "message": "Diese Seite existiert nicht.",
