@@ -24,12 +24,17 @@ builder.Services.AddRequestTimeouts(options =>
 {
     options.DefaultPolicy = new Microsoft.AspNetCore.Http.Timeouts.RequestTimeoutPolicy
     {
-        Timeout = Constants.RequestTimeouts.DefaultTimeout, // Default 60 second timeout
+        Timeout = Constants.RequestTimeouts.DefaultTimeout,
         TimeoutStatusCode = StatusCodes.Status408RequestTimeout
     };
 
-    // Add named policies for specific endpoints
-    options.AddPolicy(Constants.RequestTimeouts.LongRunningPolicy, Constants.RequestTimeouts.LongRunning);
+    // A named policy does not use the status code of the default policy. Without TimeoutStatusCode the
+    // middleware returns 504, so the status code must be set here as well.
+    options.AddPolicy(Constants.RequestTimeouts.LongRunningPolicy, new Microsoft.AspNetCore.Http.Timeouts.RequestTimeoutPolicy
+    {
+        Timeout = Constants.RequestTimeouts.LongRunning,
+        TimeoutStatusCode = StatusCodes.Status408RequestTimeout
+    });
 });
 
 // Define CORS for development only
