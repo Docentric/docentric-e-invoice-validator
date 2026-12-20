@@ -7,4 +7,5 @@ Find public types and members in the selected file(s) that lack documentation an
 - C#: `<summary>`, plus `<param>`, `<returns>`, `<exception>`, `<typeparam>` where applicable; `<inheritdoc />` for overrides and interface implementations; document record parameters, enum values and constants.
 - TypeScript: TSDoc on exported functions, hooks and components.
 - Explain *why* and behavior, not what the name already says.
+- Apply the `doc-avoid-writing-slop` skill (quick pass) to every comment.
 - Do not change code behavior.

@@ -75,4 +75,12 @@ describe("guard.mjs", () => {
   it("blocks edits to generated files", () => {
     assert.equal(runGuard("Edit", { file_path: "src/Server/wwwroot/assets/index.js" }, featureRepo), 2);
   });
+
+  it("blocks edits to the copied doc-avoid-writing-slop skill", () => {
+    assert.equal(runGuard("Write", { file_path: "C:\\repo\\.claude\\skills\\doc-avoid-writing-slop\\SKILL.md" }, featureRepo), 2);
+  });
+
+  it("allows edits to repository skills", () => {
+    assert.equal(runGuard("Edit", { file_path: ".claude/skills/commit-message/SKILL.md" }, featureRepo), 0);
+  });
 });

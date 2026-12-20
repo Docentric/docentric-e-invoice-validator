@@ -23,4 +23,14 @@ internal static class MultipartContentFactory
         form.Add(new ByteArrayContent(File.ReadAllBytes(path)), "file", Path.GetFileName(path));
         return form;
     }
+
+    /// <summary>
+    /// Builds a multipart/form-data body with a text field only and no "file" part.
+    /// </summary>
+    public static MultipartFormDataContent CreateWithoutFile()
+    {
+        MultipartFormDataContent form = new();
+        form.Add(new StringContent("1"), "other");
+        return form;
+    }
 }

@@ -169,7 +169,47 @@ The API provides the following endpoints (all `POST` endpoints accept `multipart
 | `POST /api/xml/convert-to-pdf` | Converts a Factur-X or UBL XML file to PDF. Optional query parameter `language` (`en`, `fr` or `de`, default `en`) |
 | `GET /api/health` | Reports Java and Mustang CLI availability and versions |
 
-Error responses carry an `ErrorCode`; see [ErrorCode.Examples.md](src/Server/Contracts/ErrorCode.Examples.md). ReDoc is also available at `/api/docs/redoc`.
+ReDoc is also available at `/api/docs/redoc`.
+
+### Response Format
+
+The file endpoints (`/api/pdf/*` and `/api/xml/*`) return JSON, also for errors. API errors, for example an unknown `/api` route, also return JSON. These responses contain these fields:
+
+| Field | Description |
+|-------|-------------|
+| `success` | `true` when `errorCode` is `Success`. |
+| `errorCode` | The name of an `ErrorCode` value, for example `Success`, `InvalidRequest` or `InvalidFileFormat`. See [ErrorCode.Examples.md](src/Server/Contracts/ErrorCode.Examples.md). |
+| `errorMessage` | A short description of the error. Empty when `success` is `true`. |
+| `diagnosticsErrorMessage` | The error output of the Mustang CLI when the file cannot be processed, otherwise `null`. The server removes Java stack frames and file paths from this text. |
+
+`GET /api/health` returns other fields (Java and Mustang CLI availability and versions). The documentation pages under `/api/docs` are HTML.
+
+The validate endpoints also return `isValid` and `validationReport` (the XML report of the Mustang CLI). The server removes Java stack traces and file paths from the report and keeps its structure and messages. `POST /api/pdf/validate-zugferd` also returns `isPdfValid`, `isXmlValid` and `isSignatureValid`. `POST /api/pdf/extract-zugferd-xml` returns the XML in `xml`, and `POST /api/xml/convert-to-pdf` returns the PDF as a Base64 string in `pdf`.
+
+### Validation Results
+
+When the Mustang CLI completes a validation, the API returns HTTP 200 with `errorCode` `Success`, also when the invoice is not valid. Use `isValid` to get the result, and read `validationReport` to find the errors in the invoice.
+
+The API returns HTTP 400 when it cannot validate the file. In that case, `errorCode` identifies the problem, for example `InvalidFileFormat` (the file is not an e-invoice or the XML is malformed), `XmlDataNotFound` (the file contains no invoice XML, for example a PDF without an embedded invoice), `GenericXmlValidationException` (the Mustang CLI stopped the XML validation with an exception) or `NotAPdf`. The response also contains the `validationReport` and the `diagnosticsErrorMessage`, and `isValid` is `false`. For `POST /api/pdf/validate-zugferd`, `isPdfValid`, `isXmlValid` and `isSignatureValid` show the section results of the report also in this case. For example, when the XML validation stops with an exception, `isPdfValid` can be `true`.
+
+### HTTP Status Codes
+
+| Status | Cause | `errorCode` |
+|--------|-------|-------------|
+| 200 | The operation completed. | `Success` |
+| 400 | The request has no file, the file is empty or not of the expected type, or the Mustang CLI cannot process the file. | `InvalidRequest`, `ExecutionError` or a file error such as `InvalidFileFormat` |
+| 404 | The `/api` route does not exist. | `InvalidRequest` |
+| 405 | The route does not accept the HTTP method. | `InvalidRequest` |
+| 408 | The operation took longer than 300 seconds. | `ProcessingTimeout` |
+| 413 | The request is larger than 100 MB. | `InvalidRequest` |
+| 415 | The request is not `multipart/form-data`. | `InvalidRequest` |
+| 500 | An internal error occurred, or Java or the Mustang CLI is not available. | `InternalServerError` or `UnknownError` |
+
+Responses never contain stack traces or server file paths. The server writes these details to its log. For the error output of the Mustang CLI (when its exit code is not 0) and for the Java stack traces that the server removes from a validation report, the log gets a short summary at `Information` level and the full text at `Debug` level. To see the full text, set `Logging:LogLevel:Default` (environment variable `Logging__LogLevel__Default`) to `Debug`. The full text can contain values from the uploaded invoice.
+
+### HTTPS Redirection
+
+The setting `Https:UseRedirection` (environment variable `Https__UseRedirection`) enables HTTPS redirection, and HSTS outside the Development environment. It is `false` in `appsettings.json` and in the Docker image, because these configurations have only an HTTP endpoint. It is `true` in `appsettings.Development.json`. Set it to `true` only when the server has an HTTPS endpoint.
 
 ## Architecture
 
@@ -271,7 +311,7 @@ docker pull docentric/e-invoice-validator:latest
    npm run dev
    ```
 
-   The frontend dev server runs on `http://localhost:53365` with hot reload enabled.
+   The frontend dev server runs on `http://localhost:5173` with hot reload enabled. It accepts connections from the local computer only.
 
 ### Running Tests
 

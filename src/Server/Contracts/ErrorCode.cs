@@ -258,4 +258,37 @@ public static class ErrorCodeExtensions
         int code = (int)errorCode;
         return code >= 1000;
     }
+
+    /// <summary>
+    /// Gets the HTTP status code that the API returns together with the specified error code.
+    /// </summary>
+    /// <param name="errorCode">The error code.</param>
+    /// <returns>
+    /// 200 for <see cref="ErrorCode.Success"/>, 408 for <see cref="ErrorCode.ProcessingTimeout"/>,
+    /// 500 for <see cref="ErrorCode.UnknownError"/> and <see cref="ErrorCode.InternalServerError"/>,
+    /// and 400 for all other error codes.
+    /// </returns>
+    public static int ToHttpStatusCode(this ErrorCode errorCode) => errorCode switch
+    {
+        ErrorCode.Success => StatusCodes.Status200OK,
+        ErrorCode.ProcessingTimeout => StatusCodes.Status408RequestTimeout,
+        ErrorCode.UnknownError or ErrorCode.InternalServerError => StatusCodes.Status500InternalServerError,
+        _ => StatusCodes.Status400BadRequest,
+    };
+
+    /// <summary>
+    /// Gets the error code for an error response that the server creates without an API handler,
+    /// for example an unknown route, a request body that is too large or a request timeout.
+    /// </summary>
+    /// <param name="statusCode">The HTTP status code of the response.</param>
+    /// <returns>
+    /// <see cref="ErrorCode.ProcessingTimeout"/> for 408, <see cref="ErrorCode.InternalServerError"/> for 500 and higher,
+    /// and <see cref="ErrorCode.InvalidRequest"/> for all other status codes.
+    /// </returns>
+    public static ErrorCode FromHttpStatusCode(int statusCode) => statusCode switch
+    {
+        StatusCodes.Status408RequestTimeout => ErrorCode.ProcessingTimeout,
+        >= StatusCodes.Status500InternalServerError => ErrorCode.InternalServerError,
+        _ => ErrorCode.InvalidRequest,
+    };
 }

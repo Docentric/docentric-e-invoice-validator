@@ -20,6 +20,7 @@
   <ItemGroup>
     <None Include="..\..\samples\factur-x e-invoice.xml" Link="Samples\factur-x e-invoice.xml" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\samples\ZuGFeRD e-Invoice.pdf" Link="Samples\ZuGFeRD e-Invoice.pdf" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="TestData\ZuGFeRD e-Invoice with XML validation exception.pdf" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

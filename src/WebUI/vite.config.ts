@@ -5,8 +5,9 @@ import path from "path";
 // https://vitejs.dev/config/
 export default defineConfig(() => ({
   server: {
-    host: "::",
-    port: 53365,
+    // Listen on the loopback interface only. "::" exposes the dev server to the network.
+    host: "localhost",
+    port: 5173,
     strictPort: true,
     proxy: {
       "/api": {

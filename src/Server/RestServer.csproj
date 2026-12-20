@@ -20,7 +20,7 @@
     <SpaRoot>..\WebUI\</SpaRoot>
 
     <!-- SpaProxy settings for Debug -->
-    <SpaProxyServerUrl>http://localhost:53365</SpaProxyServerUrl>
+    <SpaProxyServerUrl>http://localhost:5173</SpaProxyServerUrl>
     <SpaProxyLaunchCommand>npm run dev</SpaProxyLaunchCommand>
 
 	  <!-- Faster CI when you only need Release -->

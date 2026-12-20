@@ -4,24 +4,76 @@ This document provides examples of how to use the `ErrorCode` enum in the ZuGFeR
 
 ## Overview
 
-The `ErrorCode` enum contains validation error codes from two sources:
-- **Mustang CLI errors (1-27)**: Standard validation errors from the Mustang validator
-- **Custom application errors (1000+)**: Application-specific errors
+The `ErrorCode` enum contains these values:
+- **`Success` (0)**: The operation completed.
+- **`ExecutionError` (-1)**: The Mustang CLI failed and did not identify a more specific error.
+- **Mustang CLI errors (1-27)**: Error types from the Mustang validator.
+- **Custom application errors (1000+)**: Errors of this application.
 
 ## API Response Format
 
-When validation fails, the API returns a `FileValidationResponse` with an error code:
+The responses of the file endpoints (`/api/pdf/*` and `/api/xml/*`) and the API error responses contain `success`, `errorCode`, `errorMessage` and `diagnosticsErrorMessage`. `GET /api/health` returns other fields, and the documentation pages under `/api/docs` are HTML. The `errorCode` field is serialized as the name of the enum value (for example `"InvalidFileFormat"`), not as a number.
+
+### Invalid Invoice
+
+When the Mustang CLI completes the validation, the API returns HTTP 200 with `errorCode` `Success`, also when the invoice is not valid. The `isValid` field gives the result, and `validationReport` contains the errors in the invoice:
+
+```json
+{
+  "success": true,
+  "errorCode": "Success",
+  "errorMessage": "",
+  "diagnosticsErrorMessage": null,
+  "isValid": false,
+  "validationReport": "<validation ...>...</validation>"
+}
+```
+
+### File That Cannot Be Validated
+
+When the Mustang CLI cannot validate the file, the API returns an error status code. Example for well-formed XML that is not an e-invoice:
 
 ```json
 {
   "success": false,
-  "errorCode": "FileNotFound",
-  "errorMessage": "File not found",
-  "validationReport": null
+  "errorCode": "InvalidFileFormat",
+  "errorMessage": "File does not appear to be PDF or XML",
+  "diagnosticsErrorMessage": "...",
+  "isValid": false,
+  "validationReport": "<validation ...>...</validation>"
 }
 ```
 
-The `errorCode` field is serialized as a string (e.g., "FileNotFound") for better API usability.
+### Request Error
+
+Errors that the server detects before it runs the Mustang CLI contain only the common fields. Example for a request to an unknown `/api` route (HTTP 404):
+
+```json
+{
+  "success": false,
+  "errorCode": "InvalidRequest",
+  "errorMessage": "The API endpoint does not exist.",
+  "diagnosticsErrorMessage": null
+}
+```
+
+### Diagnostics
+
+`diagnosticsErrorMessage` contains the error output of the Mustang CLI when the file cannot be processed. Before the server sends this text, it removes Java stack frames and replaces file paths with placeholders. For a completed validation and for request errors, the value is `null`. The server logs the exit code and the length of the output at the Information level, and the full output at the Debug level.
+
+The Mustang CLI adds the Java stack trace of an exception to the message in the report. The server removes these stack traces and replaces file paths in `validationReport` with placeholders. The structure of the report and the validation messages do not change.
+
+## HTTP Status per Error Code
+
+| HTTP status | Error codes |
+|-------------|-------------|
+| 200 | `Success` |
+| 400 | `ExecutionError`, all Mustang CLI errors (1-27), `InvalidRequest` |
+| 404, 405, 413, 415 | `InvalidRequest` |
+| 408 | `ProcessingTimeout` |
+| 500 | `UnknownError`, `InternalServerError` |
+
+`ErrorCodeExtensions.ToHttpStatusCode` gives the status code for an error code. `ErrorCodeExtensions.FromHttpStatusCode` gives the error code for responses that the server creates without an endpoint handler (unknown route, wrong method, request too large, wrong content type, timeout).
 
 ## C# Usage Examples
 
@@ -53,17 +105,25 @@ if (errorCode.IsCustomError())
 
 ### Creating a Validation Response
 
+`Success` is a read-only property. It is `true` when `ErrorCode` is `ErrorCode.Success`. When `ErrorMessage` is empty, it returns the friendly message of the error code.
+
 ```csharp
 var response = new FileValidationResponse
 {
-    Success = false,
     ErrorCode = ErrorCode.XmlDataNotFound,
-    ErrorMessage = ErrorCode.XmlDataNotFound.GetFriendlyMessage(),
-    ValidationReport = null
+    ValidationReport = report
 };
+// response.Success is false.
+// response.ErrorMessage is "XML data not found".
 ```
 
 ## Common Error Codes
+
+Most Mustang CLI error types describe errors in the invoice content, for example `SchematronRuleFailed`, `ArithmeticalError` or `NotAPdfA3`. These errors are in `validationReport` only. The response `errorCode` stays `Success` and `isValid` is `false`.
+
+Only these report error types stop the validation, and the API returns them as `errorCode` with HTTP 400: `FileNotFound` (1), `XmlDataNotFound` (3), `IoExceptionPdf` (7), `InvalidFileFormat` (8), `IoExceptionXml` (9), `NotAPdf` (20) and `GenericXmlValidationException` (22). The Mustang CLI reports type 5 ("File too small") for well-formed XML that is not an e-invoice, so the API returns `InvalidFileFormat` for it.
+
+The Mustang CLI writes a finding as `<error>` or as `<exception>`, and the API reads both. Malformed XML gives `<exception type="8">`, so the API returns `InvalidFileFormat`. For a PDF without embedded XML, the Mustang CLI writes `<exception type="17">`, and the API returns `XmlDataNotFound`, the same as the extract endpoint. As `<error>`, type 17 (`ContextError`) is an error in the invoice content and stays in `validationReport` only.
 
 ### File-Related Errors
 - `FileNotFound` (1): The specified file could not be found
@@ -76,7 +136,7 @@ var response = new FileValidationResponse
 - `VeraPdfException` (6): PDF validation failed
 
 ### XML/Schema Errors
-- `XmlDataNotFound` (3): No embedded XML found in PDF
+- `XmlDataNotFound` (3): No invoice XML found in the PDF or XML file
 - `SchemaValidationFailed` (18): XML doesn't conform to schema
 - `SchematronRuleFailed` (4): Business rule validation failed
 
@@ -96,41 +156,16 @@ var response = new FileValidationResponse
 - `ProcessingTimeout` (1002): Processing took too long
 - `InternalServerError` (1003): Server error during processing
 
-## JSON/Form Deserialization
+## JSON Serialization
 
-When sending requests to the API, error codes can be specified as:
-
-### JSON Request
-```json
-{
-  "errorCode": "FileNotFound"
-}
-```
-
-Or as numeric values:
-```json
-{
-  "errorCode": 1
-}
-```
-
-Both formats are supported thanks to `JsonStringEnumConverter`.
-
-### HTML Form
-```html
-<select name="errorCode">
-  <option value="0">None</option>
-  <option value="1">FileNotFound</option>
-  <option value="3">XmlDataNotFound</option>
-  <!-- ... -->
-</select>
-```
+Responses serialize `errorCode` as the name of the enum value because `BaseFileOperationResponse.ErrorCode` uses `JsonStringEnumConverter`. Clients must compare names (for example `"InvalidFileFormat"`), not numbers. No request accepts an error code.
 
 ## Error Code Reference Table
 
 | Code | Name | Description |
 |------|------|-------------|
-| 0 | None | No error |
+| -1 | ExecutionError | Operation has failed |
+| 0 | Success | Operation completed successfully |
 | 1 | FileNotFound | File not found |
 | 2 | AdditionalDataSchemaValidationFailed | Additional data schema validation failed |
 | 3 | XmlDataNotFound | XML data not found |

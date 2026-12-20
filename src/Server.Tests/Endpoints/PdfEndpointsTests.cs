@@ -12,6 +12,88 @@ namespace Docentric.EInvoice.Validator.RestServer.Tests.Endpoints;
 /// <param name="factory">The in-memory server factory shared by the tests in this class.</param>
 public class PdfEndpointsTests(RestServerFactory factory) : IClassFixture<RestServerFactory>
 {
+    // A minimal one-page PDF without an embedded e-invoice.
+    private const string PdfWithoutInvoice =
+        "%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n" +
+        "3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 200]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n";
+
+    /// <summary>
+    /// Verifies that validating a PDF without an embedded invoice returns 400 Bad Request, the same as the extract endpoint.
+    /// </summary>
+    [Fact]
+    public async Task WhenPdfHasNoEmbeddedInvoiceThenValidateReturnsBadRequest()
+    {
+        Assert.SkipUnless(JavaTestHelper.IsJavaInstalled, JavaTestHelper.SkipReason);
+        using HttpClient client = factory.CreateApiClient();
+        using MultipartFormDataContent form = MultipartContentFactory.CreateFile(PdfWithoutInvoice, "plain.pdf");
+
+        using HttpResponseMessage response = await client.PostAsync("/api/pdf/validate-zugferd", form, TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    /// <summary>
+    /// Verifies that validating a PDF without an embedded invoice returns the XmlDataNotFound error code.
+    /// </summary>
+    [Fact]
+    public async Task WhenPdfHasNoEmbeddedInvoiceThenValidateErrorCodeIsXmlDataNotFound()
+    {
+        Assert.SkipUnless(JavaTestHelper.IsJavaInstalled, JavaTestHelper.SkipReason);
+        using HttpClient client = factory.CreateApiClient();
+        using MultipartFormDataContent form = MultipartContentFactory.CreateFile(PdfWithoutInvoice, "plain.pdf");
+
+        using HttpResponseMessage response = await client.PostAsync("/api/pdf/validate-zugferd", form, TestContext.Current.CancellationToken);
+        PdfFileValidationResponse? body = await response.Content.ReadFromJsonAsync<PdfFileValidationResponse>(TestContext.Current.CancellationToken);
+
+        Assert.Equal(ErrorCode.XmlDataNotFound, body?.ErrorCode);
+    }
+
+    /// <summary>
+    /// Verifies that validating a PDF without an embedded invoice reports it as not valid.
+    /// </summary>
+    [Fact]
+    public async Task WhenPdfHasNoEmbeddedInvoiceThenValidateReportsIsNotValid()
+    {
+        Assert.SkipUnless(JavaTestHelper.IsJavaInstalled, JavaTestHelper.SkipReason);
+        using HttpClient client = factory.CreateApiClient();
+        using MultipartFormDataContent form = MultipartContentFactory.CreateFile(PdfWithoutInvoice, "plain.pdf");
+
+        using HttpResponseMessage response = await client.PostAsync("/api/pdf/validate-zugferd", form, TestContext.Current.CancellationToken);
+        PdfFileValidationResponse? body = await response.Content.ReadFromJsonAsync<PdfFileValidationResponse>(TestContext.Current.CancellationToken);
+
+        Assert.False(body?.IsValid);
+    }
+
+    /// <summary>
+    /// Verifies that extracting XML from a PDF without an embedded invoice returns 400 Bad Request.
+    /// </summary>
+    [Fact]
+    public async Task WhenPdfHasNoEmbeddedInvoiceThenExtractReturnsBadRequest()
+    {
+        Assert.SkipUnless(JavaTestHelper.IsJavaInstalled, JavaTestHelper.SkipReason);
+        using HttpClient client = factory.CreateApiClient();
+        using MultipartFormDataContent form = MultipartContentFactory.CreateFile(PdfWithoutInvoice, "plain.pdf");
+
+        using HttpResponseMessage response = await client.PostAsync("/api/pdf/extract-zugferd-xml", form, TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    /// <summary>
+    /// Verifies that extracting XML from a PDF without an embedded invoice returns the XmlDataNotFound error code.
+    /// </summary>
+    [Fact]
+    public async Task WhenPdfHasNoEmbeddedInvoiceThenExtractErrorCodeIsXmlDataNotFound()
+    {
+        Assert.SkipUnless(JavaTestHelper.IsJavaInstalled, JavaTestHelper.SkipReason);
+        using HttpClient client = factory.CreateApiClient();
+        using MultipartFormDataContent form = MultipartContentFactory.CreateFile(PdfWithoutInvoice, "plain.pdf");
+
+        using HttpResponseMessage response = await client.PostAsync("/api/pdf/extract-zugferd-xml", form, TestContext.Current.CancellationToken);
+        ExtractXmlFromPdfResponse? body = await response.Content.ReadFromJsonAsync<ExtractXmlFromPdfResponse>(TestContext.Current.CancellationToken);
+
+        Assert.Equal(ErrorCode.XmlDataNotFound, body?.ErrorCode);
+    }
     /// <summary>
     /// Verifies that uploading a non-PDF file to a PDF endpoint returns 400 Bad Request.
     /// </summary>
@@ -121,5 +203,54 @@ public class PdfEndpointsTests(RestServerFactory factory) : IClassFixture<RestSe
         ExtractXmlFromPdfResponse? body = await response.Content.ReadFromJsonAsync<ExtractXmlFromPdfResponse>(TestContext.Current.CancellationToken);
 
         Assert.False(string.IsNullOrWhiteSpace(body?.Xml));
+    }
+
+    /// <summary>
+    /// Verifies that validating a PDF for which the XML validation stops with an exception returns the
+    /// GenericXmlValidationException error code.
+    /// </summary>
+    [Fact]
+    public async Task WhenEmbeddedXmlValidationStopsWithExceptionThenErrorCodeIsGenericXmlValidationException()
+    {
+        Assert.SkipUnless(JavaTestHelper.IsJavaInstalled, JavaTestHelper.SkipReason);
+        using HttpClient client = factory.CreateApiClient();
+        using MultipartFormDataContent form = MultipartContentFactory.CreateFromPath(SampleFiles.ZugferdPdfWithXmlValidationExceptionPath);
+
+        using HttpResponseMessage response = await client.PostAsync("/api/pdf/validate-zugferd", form, TestContext.Current.CancellationToken);
+        PdfFileValidationResponse? body = await response.Content.ReadFromJsonAsync<PdfFileValidationResponse>(TestContext.Current.CancellationToken);
+
+        Assert.Equal(ErrorCode.GenericXmlValidationException, body?.ErrorCode);
+    }
+
+    /// <summary>
+    /// Verifies that the PDF section result is kept when the XML validation stops with an exception.
+    /// </summary>
+    [Fact]
+    public async Task WhenEmbeddedXmlValidationStopsWithExceptionThenPdfSectionIsValid()
+    {
+        Assert.SkipUnless(JavaTestHelper.IsJavaInstalled, JavaTestHelper.SkipReason);
+        using HttpClient client = factory.CreateApiClient();
+        using MultipartFormDataContent form = MultipartContentFactory.CreateFromPath(SampleFiles.ZugferdPdfWithXmlValidationExceptionPath);
+
+        using HttpResponseMessage response = await client.PostAsync("/api/pdf/validate-zugferd", form, TestContext.Current.CancellationToken);
+        PdfFileValidationResponse? body = await response.Content.ReadFromJsonAsync<PdfFileValidationResponse>(TestContext.Current.CancellationToken);
+
+        Assert.True(body?.IsPdfValid);
+    }
+
+    /// <summary>
+    /// Verifies that a PDF for which the XML validation stops with an exception is reported as not valid.
+    /// </summary>
+    [Fact]
+    public async Task WhenEmbeddedXmlValidationStopsWithExceptionThenIsValidIsFalse()
+    {
+        Assert.SkipUnless(JavaTestHelper.IsJavaInstalled, JavaTestHelper.SkipReason);
+        using HttpClient client = factory.CreateApiClient();
+        using MultipartFormDataContent form = MultipartContentFactory.CreateFromPath(SampleFiles.ZugferdPdfWithXmlValidationExceptionPath);
+
+        using HttpResponseMessage response = await client.PostAsync("/api/pdf/validate-zugferd", form, TestContext.Current.CancellationToken);
+        PdfFileValidationResponse? body = await response.Content.ReadFromJsonAsync<PdfFileValidationResponse>(TestContext.Current.CancellationToken);
+
+        Assert.False(body?.IsValid);
     }
 }
