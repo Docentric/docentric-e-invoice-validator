@@ -274,10 +274,10 @@ const Index = () => {
     const isXML = file.name.toLowerCase().endsWith('.xml');
     const isPDF = file.name.toLowerCase().endsWith('.pdf');
 
-    if (operation === "validate-xml" && !isXML) {
+    if ((operation === "validate-xml" || operation === "convert-xml-to-pdf") && !isXML) {
       toast({
         title: "Invalid file type",
-        description: "Please select an XML file for XML validation",
+        description: "Please select an XML file for this operation",
         variant: "destructive",
       });
       return;
