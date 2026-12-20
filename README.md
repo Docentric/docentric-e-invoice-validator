@@ -173,7 +173,7 @@ ReDoc is also available at `/api/docs/redoc`.
 
 ### Response Format
 
-All `/api` endpoints return JSON, also for errors. Every response contains these fields:
+The file endpoints (`/api/pdf/*` and `/api/xml/*`) return JSON, also for errors. API errors, for example an unknown `/api` route, also return JSON. These responses contain these fields:
 
 | Field | Description |
 |-------|-------------|
@@ -182,13 +182,15 @@ All `/api` endpoints return JSON, also for errors. Every response contains these
 | `errorMessage` | A short description of the error. Empty when `success` is `true`. |
 | `diagnosticsErrorMessage` | The error output of the Mustang CLI when the file cannot be processed, otherwise `null`. The server removes Java stack frames and file paths from this text. |
 
-The validate endpoints also return `isValid` and `validationReport` (the XML report of the Mustang CLI). `POST /api/pdf/validate-zugferd` also returns `isPdfValid`, `isXmlValid` and `isSignatureValid`. `POST /api/pdf/extract-zugferd-xml` returns the XML in `xml`, and `POST /api/xml/convert-to-pdf` returns the PDF as a Base64 string in `pdf`.
+`GET /api/health` returns other fields (Java and Mustang CLI availability and versions). The documentation pages under `/api/docs` are HTML.
+
+The validate endpoints also return `isValid` and `validationReport` (the XML report of the Mustang CLI). The server removes Java stack traces and file paths from the report and keeps its structure and messages. `POST /api/pdf/validate-zugferd` also returns `isPdfValid`, `isXmlValid` and `isSignatureValid`. `POST /api/pdf/extract-zugferd-xml` returns the XML in `xml`, and `POST /api/xml/convert-to-pdf` returns the PDF as a Base64 string in `pdf`.
 
 ### Validation Results
 
 When the Mustang CLI completes a validation, the API returns HTTP 200 with `errorCode` `Success`, also when the invoice is not valid. Use `isValid` to get the result, and read `validationReport` to find the errors in the invoice.
 
-The API returns HTTP 400 when it cannot validate the file. In that case, `errorCode` identifies the problem, for example `InvalidFileFormat` (the file is not an e-invoice), `XmlDataNotFound` (the file contains no invoice XML) or `NotAPdf`. The response also contains the `validationReport` and the `diagnosticsErrorMessage`, and `isValid` is `false`.
+The API returns HTTP 400 when it cannot validate the file. In that case, `errorCode` identifies the problem, for example `InvalidFileFormat` (the file is not an e-invoice or the XML is malformed), `XmlDataNotFound` (the file contains no invoice XML, for example a PDF without an embedded invoice), `GenericXmlValidationException` (the Mustang CLI stopped the XML validation with an exception) or `NotAPdf`. The response also contains the `validationReport` and the `diagnosticsErrorMessage`, and `isValid` is `false`.
 
 ### HTTP Status Codes
 

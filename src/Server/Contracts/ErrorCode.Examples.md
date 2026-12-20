@@ -12,7 +12,7 @@ The `ErrorCode` enum contains these values:
 
 ## API Response Format
 
-All API responses contain `success`, `errorCode`, `errorMessage` and `diagnosticsErrorMessage`. The `errorCode` field is serialized as the name of the enum value (for example `"InvalidFileFormat"`), not as a number.
+The responses of the file endpoints (`/api/pdf/*` and `/api/xml/*`) and the API error responses contain `success`, `errorCode`, `errorMessage` and `diagnosticsErrorMessage`. `GET /api/health` returns other fields, and the documentation pages under `/api/docs` are HTML. The `errorCode` field is serialized as the name of the enum value (for example `"InvalidFileFormat"`), not as a number.
 
 ### Invalid Invoice
 
@@ -60,6 +60,8 @@ Errors that the server detects before it runs the Mustang CLI contain only the c
 ### Diagnostics
 
 `diagnosticsErrorMessage` contains the error output of the Mustang CLI when the file cannot be processed. Before the server sends this text, it removes Java stack frames and replaces file paths with placeholders. For a completed validation and for request errors, the value is `null`. The server writes the full output to its log.
+
+The Mustang CLI adds the Java stack trace of an exception to the message in the report. The server removes these stack traces and replaces file paths in `validationReport` with placeholders. The structure of the report and the validation messages do not change.
 
 ## HTTP Status per Error Code
 
@@ -119,7 +121,9 @@ var response = new FileValidationResponse
 
 Most Mustang CLI error types describe errors in the invoice content, for example `SchematronRuleFailed`, `ArithmeticalError` or `NotAPdfA3`. These errors are in `validationReport` only. The response `errorCode` stays `Success` and `isValid` is `false`.
 
-Only these report error types stop the validation, and the API returns them as `errorCode` with HTTP 400: `FileNotFound` (1), `XmlDataNotFound` (3), `IoExceptionPdf` (7), `InvalidFileFormat` (8), `IoExceptionXml` (9) and `NotAPdf` (20). The Mustang CLI reports type 5 ("File too small") for well-formed XML that is not an e-invoice, so the API returns `InvalidFileFormat` for it.
+Only these report error types stop the validation, and the API returns them as `errorCode` with HTTP 400: `FileNotFound` (1), `XmlDataNotFound` (3), `IoExceptionPdf` (7), `InvalidFileFormat` (8), `IoExceptionXml` (9), `NotAPdf` (20) and `GenericXmlValidationException` (22). The Mustang CLI reports type 5 ("File too small") for well-formed XML that is not an e-invoice, so the API returns `InvalidFileFormat` for it.
+
+The Mustang CLI writes a finding as `<error>` or as `<exception>`, and the API reads both. Malformed XML gives `<exception type="8">`, so the API returns `InvalidFileFormat`. For a PDF without embedded XML, the Mustang CLI writes `<exception type="17">`, and the API returns `XmlDataNotFound`, the same as the extract endpoint. As `<error>`, type 17 (`ContextError`) is an error in the invoice content and stays in `validationReport` only.
 
 ### File-Related Errors
 - `FileNotFound` (1): The specified file could not be found
