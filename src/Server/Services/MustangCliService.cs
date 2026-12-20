@@ -166,7 +166,10 @@ public sealed class MustangCliService(ILogger<MustangCliService> logger)
 
                 if (process.ExitCode != 0)
                 {
-                    logger.LogInformation("Mustang CLI action {Action} finished with exit code {ExitCode}. Standard error: {StandardError}", action, process.ExitCode, stderr);
+                    // Mustang CLI also exits with -1 when the validation finds errors in the invoice, so this is a normal
+                    // result. The standard error output can be long, so it is written only at Debug level.
+                    logger.LogInformation("Mustang CLI action {Action} finished with exit code {ExitCode} and {StandardErrorLength} characters of standard error output.", action, process.ExitCode, stderr.Length);
+                    logger.LogDebug("Standard error output of Mustang CLI action {Action}: {StandardError}", action, stderr);
                 }
 
                 return new MustangCliResult

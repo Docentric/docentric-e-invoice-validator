@@ -59,7 +59,7 @@ Errors that the server detects before it runs the Mustang CLI contain only the c
 
 ### Diagnostics
 
-`diagnosticsErrorMessage` contains the error output of the Mustang CLI when the file cannot be processed. Before the server sends this text, it removes Java stack frames and replaces file paths with placeholders. For a completed validation and for request errors, the value is `null`. The server writes the full output to its log.
+`diagnosticsErrorMessage` contains the error output of the Mustang CLI when the file cannot be processed. Before the server sends this text, it removes Java stack frames and replaces file paths with placeholders. For a completed validation and for request errors, the value is `null`. The server logs the exit code and the length of the output at the Information level, and the full output at the Debug level.
 
 The Mustang CLI adds the Java stack trace of an exception to the message in the report. The server removes these stack traces and replaces file paths in `validationReport` with placeholders. The structure of the report and the validation messages do not change.
 
