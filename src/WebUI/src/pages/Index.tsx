@@ -76,18 +76,44 @@ interface ConvertXmlToPdfResult extends BaseFileOperationResult {
 type OperationType = "validate-pdf" | "validate-xml" | "extract" | "convert-xml-to-pdf";
 
 /**
+ * Creates the error for an API response that the page cannot use.
+ * @param status - The HTTP status code of the response.
+ * @param problem - The problem with the response body, for example "without details".
+ * @returns The error with the text that the page shows to the user.
+ */
+const createResponseError = (status: number, problem: string): Error =>
+  new Error(`The server returned HTTP ${status} ${problem}.`);
+
+/**
  * Reads the JSON body of an API response.
  * @param response - The fetch response.
  * @returns The parsed response body.
- * @throws Error when the response has no JSON body, for example an HTML error page from a proxy.
+ * @throws Error when the response has no JSON body (for example an HTML error page from a proxy), when the JSON
+ * body is empty or not valid, or when the body is not a JSON object.
  */
 const readJsonResponse = async <T,>(response: Response): Promise<T> => {
   const contentType = response.headers.get("content-type") ?? "";
   if (!contentType.toLowerCase().includes("application/json")) {
-    throw new Error(`The server returned HTTP ${response.status} without details.`);
+    throw createResponseError(response.status, "without details");
   }
 
-  return await response.json() as T;
+  let body: unknown;
+  try {
+    body = await response.json();
+  } catch (error) {
+    // An empty or truncated body is not valid JSON. Other errors, for example a network error, keep their own text.
+    if (error instanceof SyntaxError) {
+      throw createResponseError(response.status, "with a response that cannot be read");
+    }
+    throw error;
+  }
+
+  // The API always returns a JSON object. Other values, for example null, do not have the result fields.
+  if (typeof body !== "object" || body === null || Array.isArray(body)) {
+    throw createResponseError(response.status, "with a response that cannot be read");
+  }
+
+  return body as T;
 };
 
 /**
