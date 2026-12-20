@@ -330,8 +330,6 @@ const Index = () => {
 
     if (!xmlContent) return;
 
-    console.log(operation);
-
     let filename: string = `Validation-Report-${Date.now()}.xml`;
     if ((result as ExtractXmlFromPdfResult)?.xml) {
       filename = `Extracted-e-Invoice-attachment-${Date.now()}.xml`;
@@ -449,7 +447,6 @@ const Index = () => {
       });
 
       const data = await readJsonResponse<OperationResultMap[typeof operation]>(response);
-      console.log(data);
       setResult(data);
       const duration = Math.round(performance.now() - startTime);
 
