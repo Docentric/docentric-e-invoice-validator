@@ -62,8 +62,8 @@ Then(
 );
 
 Then("the page has only these links:", async ({ page }, table: DataTable) => {
-  const addresses = await page.getByRole("link").evaluateAll((links) => links.map((link) => link.getAttribute("href")));
-  expect(addresses.toSorted()).toEqual(table.hashes().map((row) => row.address).toSorted());
+  const readAddresses = () => page.getByRole("link").evaluateAll((links) => links.map((link) => link.getAttribute("href")).toSorted());
+  await expect.poll(readAddresses).toEqual(table.hashes().map((row) => row.address).toSorted());
 });
 
 Then("the link {string} opens the website {string} in a new tab", async ({ page, context }, name: string, address: string) => {

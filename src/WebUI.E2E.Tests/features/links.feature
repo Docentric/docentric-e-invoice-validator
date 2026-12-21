@@ -1,7 +1,7 @@
 Feature: Links
 
-  Scenario: The start page has no link that this feature does not check
-    Given I am on the start page
+  Scenario Outline: The start page in the language "<language>" has no link that this feature does not check
+    Given I open the page "/?lang=<language>"
     Then the page has only these links:
       | address                                     |
       | https://www.mustangproject.org/commandline/ |
@@ -12,6 +12,11 @@ Feature: Links
       | https://www.mustangproject.org/commandline/ |
       | https://github.com/ZUGFeRD/mustangproject   |
       | https://lovable.dev/                        |
+
+    Examples:
+      | language |
+      | en       |
+      | de       |
 
   Scenario Outline: The link "<link>" opens the API documentation
     Given I am on the start page
@@ -34,6 +39,16 @@ Feature: Links
       | https://www.mustangproject.org/commandline/ | https://www.mustangproject.org/commandline/ |
       | https://github.com/ZUGFeRD/mustangproject   | https://github.com/ZUGFeRD/mustangproject   |
       | Lovable platform                            | https://lovable.dev/                        |
+
+  Scenario Outline: The German link "<link>" opens a website
+    Given I open the page "/?lang=de"
+    Then the link "<link>" opens the website "<address>" in a new tab
+
+    Examples:
+      | link                               | address                                     |
+      | Mustang-CLI                        | https://www.mustangproject.org/commandline/ |
+      | Beispieldateien auf GitHub ansehen | https://github.com/ZUGFeRD/corpus           |
+      | Lovable                            | https://lovable.dev/                        |
 
   # https://lovable.dev/ is not in this list, because it rejects requests from scripts with the status 403.
   @external
