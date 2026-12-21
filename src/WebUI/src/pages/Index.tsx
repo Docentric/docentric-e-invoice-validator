@@ -405,14 +405,6 @@ const Index = () => {
     }
   };
 
-  const getEscapedString = (input: string) => {
-    return input?.replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;")
-      .replace(/'/g, "&#39;") ?? "";
-  }
-
   const getResultFile = (source: BaseFileOperationResult) => {
     let result = (source as FileValidationResult | PdfFileValidationResult)?.validationReport ||
       (source as ExtractXmlFromPdfResult)?.xml;
@@ -440,12 +432,12 @@ const Index = () => {
               i18nKey="header.description"
               components={{
                 // "link" is a void HTML element, so the Trans parser would not put the link text inside it.
-                weblink: <a href="https://github.com/Docentric/Mustang-CLI" target="_blank" rel="noopener noreferrer" />,
+                weblink: <a href="https://www.mustangproject.org/commandline/" target="_blank" rel="noopener noreferrer" />,
               }}
             />
           </p>
           <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
-            <div className="flex items-center gap-2">
+            <div data-testid="health-java" className="flex items-center gap-2">
               {isLoadingHealth ? (
                 <>
                   <AlertCircle className="h-4 w-4 text-muted-foreground animate-pulse" />
@@ -466,7 +458,7 @@ const Index = () => {
                 </>
               )}
             </div>
-            <div className="flex items-center gap-2">
+            <div data-testid="health-mustang" className="flex items-center gap-2">
               {isLoadingHealth ? (
                 <>
                   <AlertCircle className="h-4 w-4 text-muted-foreground animate-pulse" />
@@ -511,6 +503,7 @@ const Index = () => {
             <div className="p-6 space-y-6">
               {/* File Upload Area */}
               <div
+                data-testid="drop-zone"
                 onDragOver={handleDragOver}
                 onDragLeave={handleDragLeave}
                 onDrop={handleDrop}
@@ -522,13 +515,14 @@ const Index = () => {
                 <input
                   type="file"
                   id="file-upload"
+                  data-testid="file-input"
                   className="hidden"
                   accept=".pdf,.xml"
                   onChange={handleFileChange}
                 />
                 <label htmlFor="file-upload" className="cursor-pointer">
                   <Upload className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
-                  <p className="text-lg font-medium text-foreground mb-2">
+                  <p data-testid="selected-file-name" className="text-lg font-medium text-foreground mb-2">
                     {file ? file.name : t("upload.dropHere")}
                   </p>
                   <p className="text-sm text-muted-foreground">
@@ -542,6 +536,7 @@ const Index = () => {
                 <label className="text-sm font-semibold text-foreground">{t("operations.selectLabel")}</label>
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
                   <Button
+                    data-testid="operation-validate-pdf"
                     variant={operation === "validate-pdf" ? "default" : "outline"}
                     onClick={() => {
                       setResult(null);
@@ -553,6 +548,7 @@ const Index = () => {
                     <span className="text-xs opacity-80">{t("operations.validate-pdf.hint")}</span>
                   </Button>
                   <Button
+                    data-testid="operation-validate-xml"
                     variant={operation === "validate-xml" ? "default" : "outline"}
                     onClick={() => {
                       setResult(null);
@@ -564,6 +560,7 @@ const Index = () => {
                     <span className="text-xs opacity-80">{t("operations.validate-xml.hint")}</span>
                   </Button>
                   <Button
+                    data-testid="operation-extract"
                     variant={operation === "extract" ? "default" : "outline"}
                     onClick={() => {
                       setResult(null);
@@ -575,6 +572,7 @@ const Index = () => {
                     <span className="text-xs opacity-80">{t("operations.extract.hint")}</span>
                   </Button>
                   <Button
+                    data-testid="operation-convert-xml-to-pdf"
                     variant={operation === "convert-xml-to-pdf" ? "default" : "outline"}
                     onClick={() => {
                       setResult(null);
@@ -589,6 +587,7 @@ const Index = () => {
               </div>
 
               <Button
+                data-testid="run-operation"
                 onClick={handleOperation}
                 disabled={!file || isLoading}
                 className="w-full bg-linear-to-r from-primary to-accent hover:opacity-90 transition-opacity"
@@ -599,7 +598,7 @@ const Index = () => {
 
               {/* Results */}
               {result && (
-                <Card className="border-2 p-6 space-y-4">
+                <Card data-testid="result-card" className="border-2 p-6 space-y-4">
                   <div className="flex items-center gap-3">
                     {isResultPositive(result) ? (
                       <CheckCircle className="h-8 w-8 text-success" />
@@ -608,7 +607,7 @@ const Index = () => {
                       <AlertCircle className="h-8 w-8 text-muted-foreground" />
                     )}
                     <div>
-                      <h3 className="text-xl font-bold capitalize">{isResultPositive(result) ? t("result.valid") : t("result.invalid")}</h3>
+                      <h3 data-testid="result-status" className="text-xl font-bold capitalize">{isResultPositive(result) ? t("result.valid") : t("result.invalid")}</h3>
                       {!result.success && result.errorMessage && (
                         <p className="text-sm text-muted-foreground">{result.errorMessage}</p>
                       )}
@@ -620,13 +619,13 @@ const Index = () => {
                     const pdfResult = result as PdfFileValidationResult;
                     return (
                       <div className="flex flex-wrap gap-3 text-sm">
-                        <div className="flex items-center gap-1.5">
+                        <div data-testid="pdf-check-xml" data-valid={pdfResult.isXmlValid} className="flex items-center gap-1.5">
                           {pdfResult.isXmlValid
                             ? <CheckCircle className="h-4 w-4 text-success" />
                             : <XCircle className="h-4 w-4 text-destructive" />}
                           <span>{t("result.xmlInvoice")}</span>
                         </div>
-                        <div className="flex items-center gap-1.5">
+                        <div data-testid="pdf-check-pdfa" data-valid={pdfResult.isPdfValid} className="flex items-center gap-1.5">
                           {pdfResult.isPdfValid
                             ? <CheckCircle className="h-4 w-4 text-success" />
                             : <AlertCircle className="h-4 w-4 text-warning" />}
@@ -635,7 +634,7 @@ const Index = () => {
                             <span className="text-xs text-muted-foreground">{t("result.pdfWarningOnly")}</span>
                           )}
                         </div>
-                        <div className="flex items-center gap-1.5">
+                        <div data-testid="pdf-check-signature" data-valid={pdfResult.isSignatureValid} className="flex items-center gap-1.5">
                           {pdfResult.isSignatureValid
                             ? <CheckCircle className="h-4 w-4 text-success" />
                             : <MinusCircle className="h-4 w-4 text-muted-foreground" />}
@@ -645,8 +644,9 @@ const Index = () => {
                     );
                   })()}
 
-                  {((result as FileValidationResult | PdfFileValidationResult)?.validationReport !== undefined || (result as ExtractXmlFromPdfResult)?.xml !== undefined || (result as ConvertXmlToPdfResult)?.pdf) !== undefined && (
-                    <div>
+                  {/* A failed operation can return no content. There is then nothing to show or to download. */}
+                  {getResultFile(result) && (
+                    <div data-testid="result-content">
                       <div className="flex items-center justify-between mb-2">
                         <h4 className="font-semibold flex items-center gap-2">
                           <FileText className="h-4 w-4" />
@@ -655,6 +655,7 @@ const Index = () => {
                         <Button
                           variant="outline"
                           size="sm"
+                          data-testid="download-result"
                           onClick={operation === "convert-xml-to-pdf" ? handleDownloadPDF : handleDownloadXML}
                           className="gap-2"
                         >
@@ -662,7 +663,7 @@ const Index = () => {
                           {operation === "extract" ? t("result.downloadXml") : operation === "convert-xml-to-pdf" ? t("result.downloadPdf") : t("result.downloadReport")}
                         </Button>
                       </div>
-                      <pre className="bg-code-bg text-code-foreground p-4 rounded-lg overflow-x-auto text-xs">
+                      <pre data-testid="result-content-text" className="bg-code-bg text-code-foreground p-4 rounded-lg overflow-x-auto text-xs">
                         {getResultFile(result)}
                       </pre>
                     </div>
@@ -671,8 +672,8 @@ const Index = () => {
                   {result.diagnosticsErrorMessage && (
                     <div>
                       <h4 className="font-semibold mb-2">{t("result.diagnostics")}</h4>
-                      <pre className="bg-muted p-4 rounded-lg overflow-x-auto text-xs">
-                        {getEscapedString(result.diagnosticsErrorMessage)}
+                      <pre data-testid="result-diagnostics" className="bg-muted p-4 rounded-lg overflow-x-auto text-xs">
+                        {result.diagnosticsErrorMessage}
                       </pre>
                     </div>
                   )}

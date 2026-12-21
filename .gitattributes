@@ -4,3 +4,5 @@ Dockerfile text eol=lf
 .env text eol=lf
 .dockerignore text eol=lf
 *.jar binary
+# Test files must keep their exact bytes. Some PDF files have no binary marker, so Git can treat them as text.
+src/WebUI.E2E.Tests/test-files/** -text

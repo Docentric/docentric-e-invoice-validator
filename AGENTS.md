@@ -10,10 +10,12 @@ REST API and web UI for validating ZuGFeRD / Factur-X e-invoices (PDF and XML). 
 |------|-------------|
 | `src/Server` (`RestServer.csproj`) | ASP.NET Core 10 minimal API. `Configuration/`, `Contracts/`, `Endpoints/`, `IO/`, `Services/`. Serves the built UI from `wwwroot`. |
 | `src/Server.Tests` (`RestServer.Tests.csproj`) | xUnit v3 tests for the server. |
+| `src/WebUI.E2E.Tests` (`WebUI.E2E.Tests.esproj`) | Playwright end-to-end tests of the web UI (playwright-bdd, Gherkin). `dotnet test` does not run them. |
 | `src/WebUI` (`WebUI.esproj`) | React + Vite + TypeScript, shadcn/ui, Tailwind CSS v4, react-router v7. |
 | `src/Directory.Build.props` | Shared settings (.NET 10, nullable, implicit usings, version metadata). |
 | `.editorconfig` | Authoritative formatting and naming rules. |
 | `.github/workflows/build.yml` | CI build. |
+| `.github/workflows/webui-e2e.yml` | End-to-end tests in Chrome, Edge and Firefox. |
 | `.claude/skills/` | Shared agent skills (workflows), used by both Copilot and Claude Code. |
 | `docs/plans/` | Implementation plans created by agents. Excluded from source control (`.gitignore`). |
 
@@ -121,6 +123,16 @@ Follow `.editorconfig` first:
 - New or changed public behavior requires tests, including edge cases (empty/invalid input, cancellation, failures) and regressions for fixed bugs.
 - Run: `dotnet test src/Docentric.EInvoice.Validator.slnx`.
 
+### End-to-end tests (`src/WebUI.E2E.Tests`)
+
+- A change of the web UI behavior requires a new or changed scenario in `features/*.feature`. Reuse the steps in `steps/`.
+- Select elements by `data-testid`, role or label. Do not use CSS classes. Read the toast variant from `data-variant`.
+- Each scenario fails on any browser console output that it does not expect (`support/BrowserConsole.ts`). Do not ignore a message to make a test pass; find its cause.
+- Use the real server. Use `page.route` only for a state that the server cannot give on request, for example a network error.
+- A new link on the start page requires a row in `features/links.feature`. Scenarios that need the internet have the tag `@external`.
+- Use files from `samples/` or `test-files/` (see `test-files/README.md`). Check a new PDF for personal data.
+- Run: `src/webui-e2e-tests.ps1`. One browser: `src/webui-e2e-tests.ps1 -Browser chrome`.
+
 ## Frontend (`src/WebUI`)
 
 - TypeScript strict mode; functional React components and hooks; no `any` without justification.
@@ -139,6 +151,7 @@ dotnet build src/Docentric.EInvoice.Validator.slnx --configuration Release
 dotnet test src/Docentric.EInvoice.Validator.slnx
 dotnet run --project src/Server/RestServer.csproj
 cd src/WebUI; npm install; npm run typecheck; npm run lint; npm run build
+src/webui-e2e-tests.ps1
 ```
 
 - Prerequisites: .NET 10 SDK, Node.js 26+, JRE 11+, Docker (optional), Python 3.10+ (optional, for the writing scanner).
@@ -147,13 +160,14 @@ cd src/WebUI; npm install; npm run typecheck; npm run lint; npm run build
 
 ## Build Pipelines (GitHub Actions)
 
+- Workflow `.github/workflows/webui-e2e.yml`: end-to-end tests, one job per browser. Triggers: pull requests to `main`/`develop`, manual dispatch, and a call from `build.yml` for `v*` tags. The jobs `release` and `docker` of a tag run only when these tests pass.
 - Workflow: `.github/workflows/build.yml` (jobs: build/test/publish, Docker image, GitHub release). Triggers: push to `main`, `develop`, `feature/**`, `v*` tags; pull requests to `main`/`develop`; manual dispatch.
 publish in Release configuration only (linux/win/osx, x64 + arm64, self-contained on release, each with its Java install script from `scripts/java`), Docker image.
 - Release builds are triggered only by `v<SemVer>` tags; the version is injected through `/p:Version`. Never hard-code versions in workflows or project files.
 - Pin third-party actions to a full commit SHA with a version comment (e.g. `# v7`); do not switch to floating tags.
 - Use least-privilege `permissions` (elevate per job only where needed, e.g. `contents: write` for releases). Pass untrusted values (`github.ref_name`, PR titles, etc.) through `env:`, never directly into `run:` scripts.
 - Use `secrets.*` for credentials (e.g. Docker Hub); never echo secrets or commit them.
-- Keep `DOTNET_VERSION`, `NODE_VERSION` and `SOLUTION_PATH` in the workflow `env` block aligned with `Directory.Build.props` and the README prerequisites.
+- Keep `DOTNET_VERSION`, `NODE_VERSION` and `SOLUTION_PATH` in the workflow `env` blocks aligned with `Directory.Build.props` and the README prerequisites.
 - Use `npm ci` (not `npm install`) and `--no-restore`/`--no-build` where already established; keep `timeout-minutes` and `concurrency` settings.
 - Validate workflow changes on a branch and check the Actions run before requesting review.
 - The build job also runs `dotnet format --verify-no-changes` and `npm run lint`. Both are currently non-blocking (`continue-on-error`) because of existing violations. Run them locally before pushing, do not add new violations, and remove `continue-on-error` once the existing ones are fixed.
@@ -236,7 +250,7 @@ Reusable workflows live in `.claude/skills/<name>/SKILL.md` (same format for Cop
 | `create-pull-request` | Commit, push and open the PR |
 | `commit-message` | Generate a commit message for the current changes |
 | `review-pull-request` | Review a PR using the Code Review checklist |
-| `add-tests` | Write xUnit v3 tests for selected code |
+| `add-tests` | Write xUnit v3 tests for server code or E2E scenarios for the web UI |
 | `document-public-members` | Add missing XML docs / TSDoc |
 | `security-check` | Run NuGet/npm audits and fix findings |
 | `upgrade-dependency` | Upgrade a package or Mustang CLI as a dedicated change |
@@ -246,7 +260,7 @@ Keep skills short, reference this file instead of repeating its rules, and updat
 
 ## Maintaining This File
 
-This file is loaded into every agent session, so its size has a cost. Current size is about 280 lines (roughly 5,300 tokens).
+This file is loaded into every agent session, so its size has a cost. Current size is about 290 lines (roughly 5,700 tokens).
 
 - Budget: split the file when it exceeds about 350 lines or 7,000 tokens, or when a new section applies to only one area of the repository.
 - Do not add rules that `.editorconfig`, analyzers or CI already enforce. Prefer enforcing a rule mechanically over describing it here.

@@ -37,7 +37,7 @@ export function Toaster() {
       {toasts.map(function ({ id, title, description, action, variant, ...props }) {
         const icon = getIcon(variant);
         return (
-          <Toast key={id} variant={variant} {...props}>
+          <Toast key={id} data-testid="toast" variant={variant} {...props}>
             <div className="flex gap-3 items-start">
               {icon && <div className="shrink-0 mt-0.5">{icon}</div>}
               <div className="grid gap-1 flex-1">

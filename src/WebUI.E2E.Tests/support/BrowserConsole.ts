@@ -1,0 +1,61 @@
+import { expect, type BrowserContext } from "@playwright/test";
+
+/**
+ * Records the console output and the uncaught errors of all pages in a browser context, and compares them with the
+ * output that the scenario expects. Without an expected message, any output is a failure.
+ */
+export class BrowserConsole {
+  private readonly messages: string[] = [];
+  private readonly expected: RegExp[] = [];
+
+  /**
+   * @param context - The browser context to record.
+   * @param browserName - The browser engine. Firefox does not write failed requests to the console.
+   */
+  constructor(
+    context: BrowserContext,
+    private readonly browserName: string,
+  ) {
+    context.on("console", (message) => this.messages.push(`${message.type()}: ${message.text()}`));
+    context.on("weberror", (error) => this.messages.push(`uncaught: ${error.error().message}`));
+  }
+
+  /**
+   * Expects one more console message.
+   * @param pattern - The pattern of the message, which starts with the message type, for example `error: `.
+   */
+  expectMessage(pattern: RegExp): void {
+    this.expected.push(pattern);
+  }
+
+  /**
+   * Expects the message that Chrome and Edge write for a response with an error status.
+   * @param status - The HTTP status code.
+   */
+  expectFailedResponse(status: number): void {
+    if (this.browserName !== "firefox") {
+      this.expectMessage(new RegExp(`^error: Failed to load resource: the server responded with a status of ${status} `));
+    }
+  }
+
+  /** Expects the message that Chrome and Edge write for a request that gets no response. */
+  expectFailedConnection(): void {
+    if (this.browserName !== "firefox") {
+      this.expectMessage(/^error: Failed to load resource: net::ERR_FAILED/);
+    }
+  }
+
+  /** Checks that the recorded output has each expected message one time and nothing else. */
+  async verify(): Promise<void> {
+    // The browser can write a message a short time after the page shows the result.
+    await expect(() => {
+      const unexpected = [...this.messages];
+      const missing = this.expected.filter((pattern) => {
+        const index = unexpected.findIndex((message) => pattern.test(message));
+        if (index >= 0) unexpected.splice(index, 1);
+        return index < 0;
+      });
+      expect({ unexpected, missing: missing.map(String) }, "Browser console output").toEqual({ unexpected: [], missing: [] });
+    }).toPass({ timeout: 2_000 });
+  }
+}
