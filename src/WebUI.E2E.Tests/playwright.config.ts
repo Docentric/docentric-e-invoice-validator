@@ -1,4 +1,5 @@
-import { defineConfig, devices } from "@playwright/test";
+import type { GitHubActionOptions } from "@estruyf/github-actions-reporter";
+import { defineConfig, devices, type ReporterDescription } from "@playwright/test";
 import { cucumberReporter, defineBddConfig } from "playwright-bdd";
 
 const isCI = !!process.env.CI;
@@ -15,6 +16,17 @@ const testDir = defineBddConfig({
 // In CI the workflow builds the server in a separate step, so that a build error is not reported as a test timeout.
 const buildOption = isCI ? "--no-build" : "";
 
+const summaryOptions: Partial<GitHubActionOptions> = {
+  title: "WebUI E2E Tests",
+  useDetails: true,
+  showError: true,
+  errorFormat: "short",
+  showFailedOverview: true,
+};
+
+// The first reporter adds an annotation for each failed test, the second adds the result table to the job summary.
+const ciReporters: ReporterDescription[] = [["github"], ["@estruyf/github-actions-reporter", summaryOptions]];
+
 export default defineConfig({
   testDir,
   // The validation of a PDF starts a Java process, which can take several seconds on a busy computer.
@@ -26,7 +38,7 @@ export default defineConfig({
   // Each API call starts a Java process with a heap of up to 1 GB, so limit the number of parallel tests.
   workers: isCI ? 2 : 4,
   reporter: [
-    isCI ? ["github"] : ["list"],
+    ...(isCI ? ciReporters : [["list"] as const]),
     ["html", { open: "never" }],
     // The Playwright report has the traces and videos. Without them the Cucumber report stays small.
     cucumberReporter("html", {

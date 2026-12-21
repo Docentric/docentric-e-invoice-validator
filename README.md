@@ -390,7 +390,7 @@ Test Explorer and `dotnet test` do not run these tests.
 
 If a server already runs on port 18123, the tests use it. Stop that server after a code change, because it does not have the change. To use a different port, set the environment variable `E2E_PORT`.
 
-The workflow `webui-e2e.yml` runs the tests for each pull request and each `v*` tag. You can also start it manually on the Actions page. It uploads one artifact per browser with the reports. The scenarios with the tag `@external` check that the websites behind the links exist. A tag run does not include them, so that a website that is down does not stop a release. A `v*` tag publishes the GitHub release and the Docker image only when the tests pass.
+The workflow `webui-e2e.yml` runs the tests for each pull request and each `v*` tag. You can also start it manually on the Actions page. The summary page of the run shows a table with the result of each scenario. The workflow also uploads one artifact per browser with the Playwright and Cucumber HTML reports. The scenarios with the tag `@external` check that the websites behind the links exist. A tag run does not include them, so that a website that is down does not stop a release. A `v*` tag publishes the GitHub release and the Docker image only when the tests pass.
 
 ## Contributing
 

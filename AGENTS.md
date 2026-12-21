@@ -130,6 +130,7 @@ Follow `.editorconfig` first:
 - Each scenario fails on any browser console output that it does not expect (`support/BrowserConsole.ts`). Do not ignore a message to make a test pass; find its cause.
 - Use the real server. Use `page.route` only for a state that the server cannot give on request, for example a network error.
 - A new link on the start page requires a row in `features/links.feature`. Scenarios that need the internet have the tag `@external`.
+- Do not use `<placeholders>` in the name of a `Scenario Outline`, because the GitHub job summary removes them. Set the title of each row with `# title-format:` above `Examples:`.
 - Use files from `samples/` or `test-files/` (see `test-files/README.md`). Check a new PDF for personal data.
 - Run: `src/webui-e2e-tests.ps1`. One browser: `src/webui-e2e-tests.ps1 -Browser chrome`.
 

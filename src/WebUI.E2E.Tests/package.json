@@ -13,6 +13,7 @@
     "report": "playwright show-report"
   },
   "devDependencies": {
+    "@estruyf/github-actions-reporter": "1.14.1",
     "@playwright/test": "1.66.1",
     "@types/node": "26.6.12",
     "playwright-bdd": "10.0.0",
