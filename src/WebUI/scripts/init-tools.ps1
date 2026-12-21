@@ -16,7 +16,7 @@ function Test-Command {
     
     if (-not (Get-Command $Command -ErrorAction SilentlyContinue)) {
         Write-Error "[init] ERROR: $FriendlyName ('$Command') is not available on PATH."
-        Write-Error "[init] Please install Node.js 18+ (which bundles npm) before continuing."
+        Write-Error "[init] Please install Node.js 26+ (which bundles npm) before continuing."
         exit 1
     }
 }

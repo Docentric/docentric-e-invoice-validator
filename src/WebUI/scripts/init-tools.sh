@@ -11,7 +11,7 @@ check_command() {
   local friendly_name="$2"
   if ! command -v "$cmd" >/dev/null 2>&1; then
     echo "[init] ERROR: $friendly_name ('$cmd') is not available on PATH." >&2
-    echo "[init] Please install Node.js 18+ (which bundles npm) before continuing." >&2
+    echo "[init] Please install Node.js 26+ (which bundles npm) before continuing." >&2
     exit 1
   fi
 }

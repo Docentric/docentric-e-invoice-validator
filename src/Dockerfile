@@ -1,5 +1,5 @@
 # Stage 1: Build the React SPA
-FROM --platform=$BUILDPLATFORM node:20-alpine AS spa-build
+FROM --platform=$BUILDPLATFORM node:26-alpine AS spa-build
 WORKDIR /src/WebUI
 
 # Update Alpine packages to latest security patches

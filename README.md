@@ -70,7 +70,7 @@ Explicit mappings such as `-p 18889:8080` work as before.
 
 For local development, you need:
 - .NET 10 SDK (`global.json` pins the build to the latest installed .NET 10 SDK, also when a newer SDK is installed)
-- Node.js 20.x or later
+- Node.js 26.x or later
 - Java Runtime Environment (JRE) 11 or later
 - Docker (for containerized deployment)
 - Visual Studio 2026 or JetBrains Rider (recommended IDEs)
@@ -211,6 +211,18 @@ Responses never contain stack traces or server file paths. The server writes the
 
 The setting `Https:UseRedirection` (environment variable `Https__UseRedirection`) enables HTTPS redirection, and HSTS outside the Development environment. It is `false` in `appsettings.json` and in the Docker image, because these configurations have only an HTTP endpoint. It is `true` in `appsettings.Development.json`. Set it to `true` only when the server has an HTTPS endpoint.
 
+### Java Heap Size
+
+The server runs the Mustang CLI in a Java process with a maximum heap size of 1 GB (`-Xmx1G`). A large invoice can need more memory. Then the Mustang CLI stops with `java.lang.OutOfMemoryError: Java heap space` in its error output.
+
+The setting `MustangCli:JavaMaxHeapSize` (environment variable `MustangCli__JavaMaxHeapSize`) sets the maximum heap size. The value has the format of the Java option `-Xmx` without the option name: a number and an optional unit `k`, `m` or `g` (upper or lower case), for example `512m`, `2G` or `4096M`. A number without a unit is in bytes. The default is `1G`. The server does not start if the value has a different format.
+
+```bash
+docker run -p 18889:8080 -e MustangCli__JavaMaxHeapSize=2G docentric/e-invoice-validator:latest
+```
+
+Each request starts its own Java process, so requests that run at the same time can each use this amount of memory. The memory limit of the container must be larger than the Java heap plus the memory of the .NET server. In `docker-compose.yml` the limit is `2G` (`deploy.resources.limits.memory`). Increase it when you increase the heap size.
+
 ## Architecture
 
 The solution consists of two main components:
@@ -228,6 +240,24 @@ React SPA that:
 - Displays validation results
 - Calls the REST API
 - Built into static assets served from `Server/wwwroot` in production
+
+#### Web UI language
+
+The web UI is available in English and German. It uses [i18next](https://www.i18next.com/) with [react-i18next](https://react.i18next.com/) and [i18next-browser-languagedetector](https://github.com/i18next/i18next-browser-languageDetector). The web UI selects the language in this order:
+
+1. The URL query parameter `lang`, for example `http://localhost:18889/?lang=de`.
+2. The language that the user selected with the **EN** / **DE** switch in the page header. The browser keeps this selection in its local storage.
+3. The language of the browser.
+4. English, when none of these gives a supported language.
+
+The texts are in `src/WebUI/src/locales/en.json` and `de.json`. The English file defines the keys. `npm run typecheck` fails when the code uses a key that is not in `en.json`, or when a key is in only one of the two files. Product names, license texts, the validation report and the error messages from the server (`errorMessage`) stay in English.
+
+To add a language:
+
+1. Copy `en.json` to `<code>.json` in `src/WebUI/src/locales` and translate the values. Do not change the keys or the `{{placeholders}}`.
+2. In `src/WebUI/src/i18n/index.ts`, add the code to `supportedLanguages` and `languageNames`, and add the file to `resources`.
+3. In `src/WebUI/src/i18n/localeKeyCheck.ts`, add the key checks for the new file.
+4. Run `npm run typecheck`, `npm run lint` and `npm run build` in `src/WebUI`.
 
 ### Docker Image
 The Docker image bundles:

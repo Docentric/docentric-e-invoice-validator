@@ -1,0 +1,123 @@
+{
+  "language": {
+    "switchLabel": "Language"
+  },
+  "header": {
+    "description": "A lightweight REST API wrapper around the <weblink>Mustang-Project CLI</weblink> for validating ZuGFeRD, Factur-X and UBL documents."
+  },
+  "health": {
+    "checking": "Checking...",
+    "available": "Available ({{version}})",
+    "notAvailable": "Not available"
+  },
+  "tester": {
+    "title": "Test your ZuGFeRD, Factur-X or UBL e-Invoices",
+    "subtitle": "Upload, validate, extract or convert files"
+  },
+  "upload": {
+    "dropHere": "Drop your file here or click to browse",
+    "supportedFiles": "Supports PDF and XML files"
+  },
+  "operations": {
+    "selectLabel": "Select Operation",
+    "processing": "Processing...",
+    "validate-pdf": {
+      "label": "Validate PDF",
+      "hint": "ZuGFeRD PDF validation",
+      "resultTitle": "PDF Validation"
+    },
+    "validate-xml": {
+      "label": "Validate XML",
+      "hint": "Factur-X or UBL XML validation",
+      "resultTitle": "XML Validation"
+    },
+    "extract": {
+      "label": "Extract XML from PDF",
+      "hint": "Extract XML from ZuGFeRD PDF",
+      "resultTitle": "XML Extraction"
+    },
+    "convert-xml-to-pdf": {
+      "label": "Convert XML to PDF",
+      "hint": "Convert Factur-X or UBL to PDF",
+      "resultTitle": "XML to PDF Conversion"
+    }
+  },
+  "result": {
+    "valid": "valid",
+    "invalid": "invalid",
+    "xmlInvoice": "XML invoice",
+    "pdfWarningOnly": "(warning only - valid under BR-FX-DE-03)",
+    "signature": "Signature",
+    "extractedXml": "Extracted XML",
+    "generatedPdf": "Generated PDF document in base64 encoding",
+    "validationReport": "Validation report",
+    "downloadXml": "Download e-Invoice XML",
+    "downloadPdf": "Download Invoice PDF",
+    "downloadReport": "Download validation report XML",
+    "diagnostics": "Diagnostics"
+  },
+  "toast": {
+    "downloadedTitle": "Downloaded",
+    "pdfDownloaded": "PDF file has been downloaded successfully",
+    "xmlDownloaded": "XML file has been downloaded successfully",
+    "noFileTitle": "No file selected",
+    "noFileDescription": "Please select a PDF or XML file",
+    "invalidFileTypeTitle": "Invalid file type",
+    "xmlFileRequired": "Please select an XML file for this operation",
+    "pdfFileRequired": "Please select a PDF file for this operation",
+    "extractSucceeded": "XML extracted successfully from {{fileName}} ({{fileSize}} KB) in {{duration}}",
+    "extractFailed": "XML extraction failed after {{duration}}. {{error}}",
+    "convertSucceeded": "PDF generated successfully from {{fileName}} ({{fileSize}} KB) in {{duration}}",
+    "convertFailed": "PDF generation failed after {{duration}}. {{error}}",
+    "validationFailed": "Validation failed after {{duration}}. {{error}}",
+    "fileValid": "{{fileName}} ({{fileSize}} KB) is valid. Processed in {{duration}}",
+    "fileValidWithPdfWarnings": "{{fileName}} ({{fileSize}} KB) is valid. PDF/A-3 has warnings (BR-FX-DE-03). Processed in {{duration}}",
+    "fileInvalid": "{{fileName}} ({{fileSize}} KB) is invalid. Processed in {{duration}}",
+    "errorCode": "Error code: {{errorCode}}",
+    "operationFailedTitle": "Operation Failed",
+    "operationFailed": "Operation failed",
+    "operationFailedDescription": "{{error}} (after {{duration}})",
+    "durationMilliseconds": "{{value}}ms",
+    "durationSeconds": "{{value}}s"
+  },
+  "errors": {
+    "responseWithoutDetails": "The server returned HTTP {{status}} without details.",
+    "responseUnreadable": "The server returned HTTP {{status}} with a response that cannot be read."
+  },
+  "samples": {
+    "title": "Sample Files",
+    "corpusTitle": "ZUGFeRD Sample Corpus",
+    "corpusDescription": "Access a comprehensive collection of sample files including ZUGFeRD, Factur-X, and UBL formats to test the validator with real-world examples.",
+    "corpusLink": "View Sample Files on GitHub"
+  },
+  "apiDocs": {
+    "title": "API Documentation",
+    "interactiveTitle": "Interactive API Documentation",
+    "interactiveDescription": "Explore and test all API endpoints with our interactive documentation",
+    "swaggerDescription": "Interactive API explorer with request/response examples",
+    "redocDescription": "Clean, responsive API documentation viewer"
+  },
+  "licensing": {
+    "title": "Licensing Information",
+    "openSourceTitle": "Open Source Licenses",
+    "openSourceDescription": "This project and its dependencies are licensed under open source licenses",
+    "projectLicenseTitle": "Project License (MIT)",
+    "thirdPartyTitle": "Third-Party Components",
+    "mustangDescription": "This project integrates with the Mustang project CLI for ZUGFeRD/Factur-X/UBL validation and PDF/A processing.",
+    "projectLabel": "Project:",
+    "repositoryLabel": "Repository:",
+    "licenseLabel": "License:",
+    "acknowledgementsTitle": "Acknowledgements",
+    "acknowledgementsMustang": "We gratefully acknowledge the Mustang project team and the ZUGFeRD Association for their excellent work in creating and maintaining the Mustang-CLI tool, which enables validation, extraction, and processing of ZUGFeRD/UBL/Factur-X documents.",
+    "acknowledgementsBundling": "If you bundle the Mustang-CLI JAR or Docker image with this project, the full Apache License 2.0 text should be included in your distribution.",
+    "lovableTitle": "Kudos to Lovable",
+    "lovableDescription": "Special thanks to the <weblink>Lovable platform</weblink> for accelerating development, improving code quality, and making the overall project experience smoother and more enjoyable."
+  },
+  "footer": {
+    "text": "Docentric ZuGFeRD, Factur-X and UBL Document Validator"
+  },
+  "notFound": {
+    "message": "This page does not exist.",
+    "startPageLink": "Go to the start page"
+  }
+}

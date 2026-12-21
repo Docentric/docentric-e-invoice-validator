@@ -1,6 +1,8 @@
+using Docentric.EInvoice.Validator.RestServer.Configuration;
 using Docentric.EInvoice.Validator.RestServer.Services;
 
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 
 namespace Docentric.EInvoice.Validator.RestServer.Tests.Services;
 
@@ -9,7 +11,10 @@ namespace Docentric.EInvoice.Validator.RestServer.Tests.Services;
 /// </summary>
 public class MustangCliServiceTests
 {
-    private readonly MustangCliService _service = new(NullLogger<MustangCliService>.Instance);
+    private readonly MustangCliService _service = CreateService(new MustangCliOptions());
+
+    private static MustangCliService CreateService(MustangCliOptions options)
+        => new(NullLogger<MustangCliService>.Instance, Options.Create(options));
 
     private static string CreateTempFile(string extension, string content)
     {
@@ -40,6 +45,21 @@ public class MustangCliServiceTests
         bool result = await _service.CheckAvailabilityAsync(TestContext.Current.CancellationToken);
 
         Assert.True(result);
+    }
+
+    /// <summary>
+    /// Verifies that the configured maximum heap size is given to Java. A heap of 1 byte is too small, so the Java
+    /// process does not start the Mustang CLI and the availability check fails.
+    /// </summary>
+    [Fact]
+    public async Task WhenJavaMaxHeapSizeIsTooSmallThenCheckAvailabilityReturnsFalse()
+    {
+        Assert.SkipUnless(JavaTestHelper.IsJavaInstalled, JavaTestHelper.SkipReason);
+        MustangCliService service = CreateService(new MustangCliOptions { JavaMaxHeapSize = "1" });
+
+        bool result = await service.CheckAvailabilityAsync(TestContext.Current.CancellationToken);
+
+        Assert.False(result);
     }
 
     /// <summary>

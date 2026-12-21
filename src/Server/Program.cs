@@ -46,7 +46,12 @@ builder.Services.AddCors(options =>
               .AllowAnyMethod());
 });
 
-// Add this line with your other service registrations
+// A wrong value stops the server at startup, not at the first request that starts Java.
+builder.Services.AddOptions<MustangCliOptions>()
+    .BindConfiguration(MustangCliOptions.SectionName)
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+
 builder.Services.AddSingleton<JavaService>();
 builder.Services.AddSingleton<MustangCliService>();
 
