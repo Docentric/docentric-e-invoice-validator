@@ -10,6 +10,8 @@
     The browser for the tests. The default is all browsers.
 .PARAMETER Grep
     Runs only the scenarios with this text in the name. The text is a regular expression.
+.PARAMETER RecordAll
+    Keeps the screenshot, video and trace of each scenario. Without this parameter, only failed scenarios have them.
 .PARAMETER Ui
     Opens the Playwright UI mode, where you can run single scenarios and look at each step.
 .PARAMETER Report
@@ -18,6 +20,8 @@
     ./webui-e2e-tests.ps1
 .EXAMPLE
     ./webui-e2e-tests.ps1 -Browser chrome -Grep "Valid PDF"
+.EXAMPLE
+    ./webui-e2e-tests.ps1 -Browser chrome -RecordAll
 .EXAMPLE
     ./webui-e2e-tests.ps1 -Ui
 #>
@@ -29,6 +33,9 @@ param(
 
     [Parameter(ParameterSetName = 'Run')]
     [string] $Grep,
+
+    [Parameter(ParameterSetName = 'Run')]
+    [switch] $RecordAll,
 
     [Parameter(ParameterSetName = 'Ui', Mandatory = $true)]
     [switch] $Ui,
@@ -49,6 +56,7 @@ foreach ($tool in 'node', 'npm', 'dotnet', 'java') {
     }
 }
 
+$previousRecordAll = $env:E2E_RECORD_ALL
 Push-Location (Join-Path $PSScriptRoot 'WebUI.E2E.Tests')
 try {
     if ($Report) {
@@ -78,9 +86,12 @@ try {
     $options = @()
     if ($Browser -ne 'all') { $options += "--project=$Browser" }
     if ($Grep) { $options += "--grep=$Grep" }
+    # playwright.config.ts reads this variable
+    if ($RecordAll) { $env:E2E_RECORD_ALL = '1' }
     npx playwright test @options
     exit $LASTEXITCODE
 }
 finally {
+    $env:E2E_RECORD_ALL = $previousRecordAll
     Pop-Location
 }

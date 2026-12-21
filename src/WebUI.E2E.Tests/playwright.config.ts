@@ -2,6 +2,8 @@ import { defineConfig, devices } from "@playwright/test";
 import { cucumberReporter, defineBddConfig } from "playwright-bdd";
 
 const isCI = !!process.env.CI;
+// webui-e2e-tests.ps1 -RecordAll sets this variable.
+const recordAll = process.env.E2E_RECORD_ALL === "1";
 const port = process.env.E2E_PORT ?? "18123";
 const baseURL = `http://localhost:${port}`;
 
@@ -36,9 +38,9 @@ export default defineConfig({
     baseURL,
     // The web UI selects its language from the browser language.
     locale: "en-US",
-    trace: "retain-on-failure",
-    screenshot: "only-on-failure",
-    video: "retain-on-failure",
+    trace: recordAll ? "on" : "retain-on-failure",
+    screenshot: recordAll ? "on" : "only-on-failure",
+    video: recordAll ? "on" : "retain-on-failure",
   },
   // The @external scenarios send requests without a browser, so one project is sufficient.
   projects: [

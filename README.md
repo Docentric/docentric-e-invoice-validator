@@ -373,11 +373,12 @@ cd src
 ./webui-e2e-tests.ps1                                      # All scenarios in all browsers
 ./webui-e2e-tests.ps1 -Browser chrome                      # One browser: chrome, edge or firefox
 ./webui-e2e-tests.ps1 -Browser chrome -Grep "Valid PDF"    # Scenarios with this text in the name
+./webui-e2e-tests.ps1 -Browser chrome -RecordAll           # Screenshot, video and trace of each scenario
 ./webui-e2e-tests.ps1 -Ui                                  # Playwright UI mode
 ./webui-e2e-tests.ps1 -Report                              # Report of the last run
 ```
 
-In Command Prompt, use `powershell -File webui-e2e-tests.ps1` with the same parameters. The report has the screenshot, video and trace of each failed test. In the UI mode you can run single scenarios and look at each step. Start the UI mode again after you change a feature file.
+In Command Prompt, use `powershell -File webui-e2e-tests.ps1` with the same parameters. The report has the screenshot, video and trace of each failed test, or of each test when you use `-RecordAll`. In the UI mode you can run single scenarios and look at each step. Start the UI mode again after you change a feature file.
 
 In Visual Studio:
 
