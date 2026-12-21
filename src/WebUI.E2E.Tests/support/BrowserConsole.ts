@@ -3,6 +3,7 @@ import { expect, type BrowserContext } from "@playwright/test";
 /**
  * Records the console output and the uncaught errors of all pages in a browser context, and compares them with the
  * output that the scenario expects. Without an expected message, any output is a failure.
+ * Messages from the internal pages of Edge are not recorded, because they do not come from the web UI.
  */
 export class BrowserConsole {
   private readonly messages: string[] = [];
@@ -16,7 +17,11 @@ export class BrowserConsole {
     context: BrowserContext,
     private readonly browserName: string,
   ) {
-    context.on("console", (message) => this.messages.push(`${message.type()}: ${message.text()}`));
+    context.on("console", (message) => {
+      // After a download, Edge on Linux opens its own page edge://downloads-hub, which fails to load a file icon.
+      if (message.location().url.startsWith("edge://")) return;
+      this.messages.push(`${message.type()}: ${message.text()}`);
+    });
     context.on("weberror", (error) => this.messages.push(`uncaught: ${error.error().message}`));
   }
 
