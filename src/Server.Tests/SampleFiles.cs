@@ -22,10 +22,11 @@ internal static class SampleFiles
     /// Mustang CLI upgrade), remove that element from a copy of the XML and run this command with standard input
     /// redirected from an empty file:
     /// <code>
-    /// java -jar Mustang-CLI-2.27.0.jar --no-notices --disable-file-logging --action combine
+    /// java -Duser.name=server-tests -jar Mustang-CLI-2.27.0.jar --no-notices --disable-file-logging --action combine
     ///   --source "samples/ZuGFeRD e-Invoice.pdf" --source-xml &lt;changed XML&gt; --out &lt;this file&gt;
     ///   --format fx --version 2 --profile E --no-additional-attachments -i
     /// </code>
+    /// Mustang CLI writes the user name of the computer into the PDF. The option <c>-Duser.name</c> prevents this.
     /// </remarks>
     public static string ZugferdPdfWithXmlValidationExceptionPath { get; } =
         Path.Combine(AppContext.BaseDirectory, "TestData", "ZuGFeRD e-Invoice with XML validation exception.pdf");
