@@ -3,7 +3,7 @@
     "switchLabel": "Sprache"
   },
   "header": {
-    "description": "Ein schlanker REST-API-Wrapper für die <weblink>Mustang-Project-CLI</weblink> zum Validieren von ZuGFeRD-, Factur-X- und UBL-Dokumenten."
+    "description": "Diese REST-API nutzt die Mustang-CLI, um Dokumente in den Formaten ZUGFeRD, Factur-X und UBL zu validieren."
   },
   "health": {
     "checking": "Wird geprüft...",
@@ -11,8 +11,8 @@
     "notAvailable": "Nicht verfügbar"
   },
   "tester": {
-    "title": "Testen Sie Ihre ZuGFeRD-, Factur-X- oder UBL-E-Rechnungen",
-    "subtitle": "Dateien hochladen, validieren, extrahieren oder umwandeln"
+    "title": "E-Rechnungen im Format ZUGFeRD, Factur-X oder UBL prüfen",
+    "subtitle": "Datei hochladen, Rechnung validieren, XML extrahieren oder in PDF umwandeln"
   },
   "upload": {
     "dropHere": "Datei hier ablegen oder zum Auswählen klicken",
@@ -46,10 +46,10 @@
     "valid": "gültig",
     "invalid": "ungültig",
     "xmlInvoice": "XML-Rechnung",
-    "pdfWarningOnly": "(nur Warnung - gültig gemäß BR-FX-DE-03)",
+    "pdfWarningOnly": "(trotz Warnung gültig gemäß BR-FX-DE-03)",
     "signature": "Signatur",
-    "extractedXml": "Extrahiertes XML",
-    "generatedPdf": "Erzeugtes PDF-Dokument in Base64-Kodierung",
+    "extractedXml": "Extrahierte XML-Datei",
+    "generatedPdf": "Erstellte PDF-Datei (Base64-kodiert)",
     "validationReport": "Validierungsbericht",
     "downloadXml": "E-Rechnung als XML herunterladen",
     "downloadPdf": "Rechnung als PDF herunterladen",
@@ -58,13 +58,13 @@
   },
   "toast": {
     "downloadedTitle": "Heruntergeladen",
-    "pdfDownloaded": "Die PDF-Datei wurde heruntergeladen",
-    "xmlDownloaded": "Die XML-Datei wurde heruntergeladen",
+    "pdfDownloaded": "Die PDF-Datei wurde heruntergeladen.",
+    "xmlDownloaded": "Die XML-Datei wurde heruntergeladen.",
     "noFileTitle": "Keine Datei ausgewählt",
-    "noFileDescription": "Bitte wählen Sie eine PDF- oder XML-Datei aus",
+    "noFileDescription": "Bitte wählen Sie eine PDF- oder XML-Datei aus.",
     "invalidFileTypeTitle": "Ungültiger Dateityp",
-    "xmlFileRequired": "Bitte wählen Sie für diesen Vorgang eine XML-Datei aus",
-    "pdfFileRequired": "Bitte wählen Sie für diesen Vorgang eine PDF-Datei aus",
+    "xmlFileRequired": "Bitte wählen Sie für diesen Vorgang eine XML-Datei aus.",
+    "pdfFileRequired": "Bitte wählen Sie für diesen Vorgang eine PDF-Datei aus.",
     "extractSucceeded": "XML aus {{fileName}} ({{fileSize}} KB) in {{duration}} extrahiert",
     "extractFailed": "XML-Extraktion nach {{duration}} fehlgeschlagen. {{error}}",
     "convertSucceeded": "PDF aus {{fileName}} ({{fileSize}} KB) in {{duration}} erzeugt",
@@ -81,29 +81,29 @@
     "durationSeconds": "{{value}} s"
   },
   "errors": {
-    "responseWithoutDetails": "Der Server hat den HTTP-Status {{status}} ohne Details zurückgegeben.",
-    "responseUnreadable": "Der Server hat den HTTP-Status {{status}} mit einer nicht lesbaren Antwort zurückgegeben."
+    "responseWithoutDetails": "HTTP {{status}}. Der server hat keine weiteren informationen gesendet.",
+    "responseUnreadable": "HTTP {{status}}. Die antwort des servers konnte nicht gelesen werden."
   },
   "samples": {
     "title": "Beispieldateien",
-    "corpusTitle": "ZUGFeRD-Beispielkorpus",
-    "corpusDescription": "Eine umfangreiche Sammlung von Beispieldateien in den Formaten ZUGFeRD, Factur-X und UBL. Damit testen Sie den Validator mit Beispielen aus der Praxis.",
+    "corpusTitle": "Beispieldateien für ZUGFeRD, Factur-X und UBL",
+    "corpusDescription": "Testen Sie den Validator mit Beispielen aus der Praxis. Die Sammlung enthält Dateien in allen drei Formaten.",
     "corpusLink": "Beispieldateien auf GitHub ansehen"
   },
   "apiDocs": {
     "title": "API-Dokumentation",
     "interactiveTitle": "Interaktive API-Dokumentation",
-    "interactiveDescription": "Alle API-Endpunkte in der interaktiven Dokumentation ansehen und testen",
+    "interactiveDescription": "Alle API-Endpunkte in der interaktiven dokumentation ansehen und direkt testen",
     "swaggerDescription": "Interaktiver API-Explorer mit Beispielen für Anfragen und Antworten",
-    "redocDescription": "Übersichtliche, responsive Ansicht der API-Dokumentation"
+    "redocDescription": "Übersichtliche, responsive ansicht der API-Dokumentation"
   },
   "licensing": {
     "title": "Lizenzinformationen",
     "openSourceTitle": "Open-Source-Lizenzen",
-    "openSourceDescription": "Dieses Projekt und seine Abhängigkeiten stehen unter Open-Source-Lizenzen",
+    "openSourceDescription": "Dieses Projekt und seine abhängigkeiten stehen unter Open-Source-Lizenzen",
     "projectLicenseTitle": "Projektlizenz (MIT)",
     "thirdPartyTitle": "Komponenten von Drittanbietern",
-    "mustangDescription": "Dieses Projekt verwendet die CLI des Mustang-Projekts für die Validierung von ZUGFeRD, Factur-X und UBL sowie für die PDF/A-Verarbeitung.",
+    "mustangDescription": "Das Projekt nutzt die Mustang-CLI, um Dokumente in den Formaten ZUGFeRD, Factur-X und UBL zu validieren und PDF/A-Dateien zu verarbeiten.",
     "projectLabel": "Projekt:",
     "repositoryLabel": "Repository:",
     "licenseLabel": "Lizenz:",
@@ -111,7 +111,7 @@
     "acknowledgementsMustang": "Wir danken dem Team des Mustang-Projekts und der ZUGFeRD Association für die Entwicklung und Pflege der Mustang-CLI. Mit diesem Werkzeug lassen sich ZUGFeRD-, UBL- und Factur-X-Dokumente validieren, extrahieren und verarbeiten.",
     "acknowledgementsBundling": "Wenn Sie die JAR-Datei oder das Docker-Image der Mustang-CLI mit diesem Projekt weitergeben, legen Sie den vollständigen Text der Apache License 2.0 bei.",
     "lovableTitle": "Dank an Lovable",
-    "lovableDescription": "Besonderer Dank gilt der <weblink>Plattform Lovable</weblink> für die schnellere Entwicklung, die bessere Codequalität und einen insgesamt angenehmeren Projektverlauf."
+    "lovableDescription": "Vielen Dank an <weblink>Lovable</weblink>! Die Plattform hat uns die Arbeit am Projekt erleichtert und uns geholfen, schneller zu entwickeln und die Codequalität zu verbessern."
   },
   "footer": {
     "text": "Docentric-Validator für ZuGFeRD-, Factur-X- und UBL-Dokumente"

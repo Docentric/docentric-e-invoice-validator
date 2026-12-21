@@ -17,7 +17,7 @@ This project provides a simple, user-friendly interface for validating ZuGFeRD a
 
 ## Features
 
-- **Web UI**: Modern React-based interface for uploading and validating invoices, in English and German
+- **Web UI**: Modern React-based interface for uploading and validating invoices
 - **REST API**: Programmatic access for automated testing and integration
 - **Multiple Formats**: Supports PDF (hybrid) and XML (Factur-X, UBL) e-invoice formats
 - **Extraction and Conversion**: Extracts embedded XML from PDF and converts XML to PDF
