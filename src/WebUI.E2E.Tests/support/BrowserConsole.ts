@@ -1,3 +1,4 @@
+import { setTimeout } from "node:timers/promises";
 import { expect, type BrowserContext } from "@playwright/test";
 
 /**
@@ -52,15 +53,19 @@ export class BrowserConsole {
 
   /** Checks that the recorded output has each expected message one time and nothing else. */
   async verify(): Promise<void> {
-    // The browser can write a message a short time after the page shows the result.
-    await expect(() => {
-      const unexpected = [...this.messages];
-      const missing = this.expected.filter((pattern) => {
-        const index = unexpected.findIndex((message) => pattern.test(message));
-        if (index >= 0) unexpected.splice(index, 1);
-        return index < 0;
-      });
-      expect({ unexpected, missing: missing.map(String) }, "Browser console output").toEqual({ unexpected: [], missing: [] });
-    }).toPass({ timeout: 2_000 });
+    await expect.poll(() => this.compare(), "Expected browser console output").toMatchObject({ missing: [] });
+    // The browser can write a message a short time after the page shows the result, so wait before the last check.
+    await setTimeout(500);
+    expect(this.compare(), "Browser console output").toEqual({ unexpected: [], missing: [] });
+  }
+
+  private compare(): { unexpected: string[]; missing: string[] } {
+    const unexpected = [...this.messages];
+    const missing = this.expected.filter((pattern) => {
+      const index = unexpected.findIndex((message) => pattern.test(message));
+      if (index >= 0) unexpected.splice(index, 1);
+      return index < 0;
+    });
+    return { unexpected, missing: missing.map(String) };
   }
 }
