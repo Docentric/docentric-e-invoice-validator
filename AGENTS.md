@@ -161,8 +161,8 @@ src/webui-e2e-tests.ps1
 
 ## Build Pipelines (GitHub Actions)
 
-- Workflow `.github/workflows/webui-e2e.yml`: end-to-end tests, one job per browser. Triggers: pull requests to `main`/`develop`, manual dispatch, and a call from `build.yml` for `v*` tags. The jobs `release` and `docker` of a tag run only when these tests pass.
-- Workflow: `.github/workflows/build.yml` (jobs: build/test/publish, Docker image, GitHub release). Triggers: push to `main`, `develop`, `feature/**`, `v*` tags; pull requests to `main`/`develop`; manual dispatch.
+- Workflow `.github/workflows/webui-e2e.yml`: end-to-end tests, one job per browser. Triggers: pull requests to `main`, manual dispatch, and a call from `build.yml` for `v*` tags. The jobs `release` and `docker` of a tag run only when these tests pass.
+- Workflow: `.github/workflows/build.yml` (jobs: build/test/publish, Docker image, GitHub release). Triggers: push to `main` and `v*` tags; pull requests to `main`; manual dispatch. A push to a branch without a pull request starts no run: open a draft pull request or start the workflow manually. Do not add a push trigger for other branches, because each commit of an open pull request then builds twice.
 publish in Release configuration only (linux/win/osx, x64 + arm64, self-contained on release, each with its Java install script from `scripts/java`), Docker image.
 - Release builds are triggered only by `v<SemVer>` tags; the version is injected through `/p:Version`. Never hard-code versions in workflows or project files.
 - Pin third-party actions to a full commit SHA with a version comment (e.g. `# v7`); do not switch to floating tags.

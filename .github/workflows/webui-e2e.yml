@@ -3,7 +3,7 @@ name: WebUI E2E Tests
 # Called by build.yml for v* tags. A release is published only when these tests pass.
 on:
   pull_request:
-    branches: [ main, develop ]
+    branches: [ main ]
   workflow_dispatch:
   workflow_call:
 

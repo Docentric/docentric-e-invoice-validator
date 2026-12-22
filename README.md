@@ -310,19 +310,16 @@ docentric-e-invoice-validator/
 
 ## Docker Hub
 
-Pre-built Docker images are automatically published to Docker Hub:
+Each `v*` Git tag publishes a Docker image to Docker Hub:
 
 **Repository**: [`docentric/e-invoice-validator`](https://hub.docker.com/r/docentric/e-invoice-validator)
 
 **Available Tags**:
-- `latest` - Latest stable release from the main branch
-- `20XX.Y.Z` - Specific version tags
-- `main` - Latest build from main branch
-- `develop` - Latest development build
+- `latest` - Latest stable release
+- `20XX.Y.Z` - Specific version
 
 **Pull Image**:
 ```bash
-docker pull docentric/e-invoice-validator:latest
 docker pull docentric/e-invoice-validator:latest
 ```
 
