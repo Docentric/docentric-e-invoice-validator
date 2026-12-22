@@ -41,10 +41,13 @@ COPY --from=spa-build /src/WebUI/dist /src/Server/wwwroot
 
 # Build and publish the application (skip SPA build targets, mark Docker build)
 WORKDIR /src/Server
+# The release pipeline passes the version of the Git tag
+ARG VERSION="2026.5.0"
 RUN dotnet publish RestServer.csproj \
     -c Release \
     -o /app/publish \
     --no-restore \
+    /p:Version="$VERSION" \
     /p:UseAppHost=false \
     /p:RunSpaInDebug=false \
     /p:BuildProjectReferences=false \
@@ -65,7 +68,7 @@ RUN apt-get update && \
     rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
 
 # OCI Image labels (standardized metadata)
-ARG VERSION="2026.4.0"
+ARG VERSION="2026.5.0"
 ARG BUILD_DATE="$(date -u +'%Y-%m-%dT%H:%M:%SZ')"
 ARG VCS_REF="$(git rev-parse --short HEAD)"
 
