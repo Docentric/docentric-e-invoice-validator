@@ -3,7 +3,7 @@
     "switchLabel": "Sprache"
   },
   "header": {
-    "description": "Diese REST-API nutzt die Mustang-CLI, um Dokumente in den Formaten ZUGFeRD, Factur-X und UBL zu validieren."
+    "description": "Diese REST-API nutzt die <weblink>Mustang-CLI</weblink>, um Dokumente in den Formaten ZUGFeRD, Factur-X und UBL zu validieren."
   },
   "health": {
     "checking": "Wird geprüft...",

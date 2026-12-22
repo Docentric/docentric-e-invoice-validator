@@ -1,7 +1,9 @@
 ---
 name: add-tests
-description: Write xUnit v3 tests for the selected code in src/Server.Tests. Use when asked to add or extend unit tests.
+description: Write xUnit v3 tests for server code in src/Server.Tests, or Playwright BDD scenarios for the web UI in src/WebUI.E2E.Tests. Use when asked to add or extend unit tests or end-to-end tests.
 ---
+For code in `src/WebUI`, add scenarios in `src/WebUI.E2E.Tests` as the section "End-to-end tests" of `AGENTS.md` describes, run `src/webui-e2e-tests.ps1` and fix failures. The rules below apply to server code.
+
 Write tests for the selected code in `src/Server.Tests`, following the "Tests" section of `AGENTS.md`.
 
 - Mirror the source structure and naming (`<Type>Tests`).

@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.VisualStudio.JavaScript.Sdk/1.0.4338480">
+  <PropertyGroup>
+    <!-- For dotnet run. Visual Studio uses .vscode/launch.json when you start the project. -->
+    <StartupCommand>npm run ui</StartupCommand>
+    <ShouldRunBuildScript>false</ShouldRunBuildScript>
+    <!-- The solution build in CI does not need these packages. The workflow webui-e2e.yml installs them with npm ci. -->
+    <ShouldRunNpmInstall Condition="'$(CI)' == 'true'">false</ShouldRunNpmInstall>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include=".vscode\launch.json" />
+  </ItemGroup>
+</Project>

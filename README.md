@@ -275,7 +275,8 @@ docentric-e-invoice-validator/
 │   ├── copilot-instructions.md
 │   ├── prompts/                # Reusable Copilot Chat prompts
 │   └── workflows/
-│       └── build.yml           # GitHub Actions CI/CD pipeline
+│       ├── build.yml           # GitHub Actions CI/CD pipeline
+│       └── webui-e2e.yml       # End-to-end tests of the web UI
 ├── samples/                    # Sample e-invoice files for testing
 │   ├── ZuGFeRD e-Invoice.pdf
 │   ├── factur-x e-invoice.pdf
@@ -296,30 +297,29 @@ docentric-e-invoice-validator/
 │   │   ├── IO/
 │   │   └── Services/
 │   ├── Server.Tests/           # xUnit v3 tests
-│   └── WebUI/                  # React + Vite frontend
-│       ├── package.json
-│       ├── vite.config.ts
-│       ├── src/
-│       └── ...
+│   ├── WebUI.E2E.Tests/        # Playwright end-to-end tests of the web UI
+│   ├── WebUI/                  # React + Vite frontend
+│   │   ├── package.json
+│   │   ├── vite.config.ts
+│   │   ├── src/
+│   │   └── ...
+│   └── webui-e2e-tests.ps1     # Runs the end-to-end tests
 ├── LICENSE
 └── README.md
 ```
 
 ## Docker Hub
 
-Pre-built Docker images are automatically published to Docker Hub:
+Each `v*` Git tag publishes a Docker image to Docker Hub:
 
 **Repository**: [`docentric/e-invoice-validator`](https://hub.docker.com/r/docentric/e-invoice-validator)
 
 **Available Tags**:
-- `latest` - Latest stable release from the main branch
-- `20XX.Y.Z` - Specific version tags
-- `main` - Latest build from main branch
-- `develop` - Latest development build
+- `latest` - Latest stable release
+- `20XX.Y.Z` - Specific version
 
 **Pull Image**:
 ```bash
-docker pull docentric/e-invoice-validator:latest
 docker pull docentric/e-invoice-validator:latest
 ```
 
@@ -356,6 +356,38 @@ cd src/WebUI
 npm run typecheck
 npm run lint
 ```
+
+#### End-to-end tests of the web UI
+
+The tests in `src/WebUI.E2E.Tests` use the web UI in Chrome, Edge and Firefox. They check all operations, the messages, the downloads, the links and the browser console. The scenarios are Gherkin files in `src/WebUI.E2E.Tests/features`, which [playwright-bdd](https://github.com/vitalets/playwright-bdd) converts to [Playwright](https://playwright.dev) tests.
+
+Prerequisites: the tools from [Building from Source](#building-from-source), Java, and an installed Chrome and Edge. Playwright uses its own Firefox build.
+
+Run the script `src/webui-e2e-tests.ps1` in PowerShell. It installs the npm packages and the Playwright browsers when they are missing, builds the server and the web UI, starts the server on port 18123, runs the tests and stops the server.
+
+```powershell
+cd src
+./webui-e2e-tests.ps1                                      # All scenarios in all browsers
+./webui-e2e-tests.ps1 -Browser chrome                      # One browser: chrome, edge or firefox
+./webui-e2e-tests.ps1 -Browser chrome -Grep "Valid PDF"    # Scenarios with this text in the name
+./webui-e2e-tests.ps1 -Browser chrome -RecordAll           # Screenshot, video and trace of each scenario
+./webui-e2e-tests.ps1 -Ui                                  # Playwright UI mode
+./webui-e2e-tests.ps1 -Report                              # Report of the last run
+```
+
+In Command Prompt, use `powershell -File webui-e2e-tests.ps1` with the same parameters. The report has the screenshot, video and trace of each failed test, or of each test when you use `-RecordAll`. In the UI mode you can run single scenarios and look at each step. Start the UI mode again after you change a feature file.
+
+In Visual Studio:
+
+1. Run `./webui-e2e-tests.ps1` one time, because Visual Studio does not install the Playwright browsers.
+2. Right-click the project `WebUI.E2E.Tests` and select **Set as Startup Project**.
+3. Press Ctrl+F5. The Playwright UI mode opens.
+
+Test Explorer and `dotnet test` do not run these tests.
+
+If a server already runs on port 18123, the tests use it. Stop that server after a code change, because it does not have the change. To use a different port, set the environment variable `E2E_PORT`.
+
+The workflow `webui-e2e.yml` runs the tests for each pull request and each `v*` tag. You can also start it manually on the Actions page. The summary page of the run shows a table with the result of each scenario. The workflow also uploads one artifact per browser with the Playwright and Cucumber HTML reports. The scenarios with the tag `@external` check that the websites behind the links exist. A tag run does not include them, so that a website that is down does not stop a release. A `v*` tag publishes the GitHub release and the Docker image only when the tests pass.
 
 ## Contributing
 

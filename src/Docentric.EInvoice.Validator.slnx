@@ -2,6 +2,7 @@
   <Folder Name="/.github/" />
   <Folder Name="/.github/workflows/">
     <File Path="../.github/workflows/build.yml" />
+    <File Path="../.github/workflows/webui-e2e.yml" />
   </Folder>
   <Folder Name="/Solution Items/">
     <File Path="../.editorconfig" />
@@ -14,6 +15,7 @@
     <File Path=".dockerignore" />
     <File Path="docker-compose.yml" />
     <File Path="Dockerfile" />
+    <File Path="webui-e2e-tests.ps1" />
   </Folder>
   <Project Path="Server/RestServer.csproj" />
   <Project Path="WebUI/WebUI.esproj">
@@ -21,4 +23,7 @@
     <Deploy />
   </Project>
   <Project Path="Server.Tests/RestServer.Tests.csproj" />
+  <Project Path="WebUI.E2E.Tests/WebUI.E2E.Tests.esproj">
+    <Build />
+  </Project>
 </Solution>

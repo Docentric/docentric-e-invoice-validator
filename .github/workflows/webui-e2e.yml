@@ -1,0 +1,105 @@
+name: WebUI E2E Tests
+
+# Called by build.yml for v* tags. A release is published only when these tests pass.
+on:
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+# The group name must be different from the group of build.yml. A called workflow has the same github.workflow
+# value as its caller, so with that value the call would cancel the calling run.
+concurrency:
+  group: webui-e2e-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+env:
+  DOTNET_VERSION: '10.0.x'
+  NODE_VERSION: '26.x'
+  JAVA_VERSION: '17' # Same major version as in src/Dockerfile
+
+jobs:
+  webui-e2e:
+    name: WebUI E2E Tests (${{ matrix.browser }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [ chrome, edge, firefox ]
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+    - name: Setup .NET
+      uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6
+      with:
+        dotnet-version: ${{ env.DOTNET_VERSION }}
+
+    - name: Setup Node.js
+      uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+      with:
+        node-version: ${{ env.NODE_VERSION }}
+        cache: 'npm'
+        cache-dependency-path: |
+          src/WebUI/package-lock.json
+          src/WebUI.E2E.Tests/package-lock.json
+
+    - name: Setup Java
+      uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+      with:
+        distribution: temurin
+        java-version: ${{ env.JAVA_VERSION }}
+
+    # The Release build also installs the npm packages of the web UI and builds the web UI
+    - name: Build server and web UI
+      run: dotnet build src/Server/RestServer.csproj --configuration Release
+
+    - name: Install npm dependencies
+      working-directory: src/WebUI.E2E.Tests
+      run: npm ci
+
+    # The runner image has Chrome and Edge. Playwright needs its own Firefox build, and FFmpeg for the videos.
+    - name: Install Playwright browser
+      working-directory: src/WebUI.E2E.Tests
+      env:
+        PLAYWRIGHT_PACKAGE: ${{ matrix.browser == 'firefox' && 'firefox' || 'ffmpeg' }}
+      run: npx playwright install --with-deps "$PLAYWRIGHT_PACKAGE"
+
+    - name: Generate tests from feature files
+      working-directory: src/WebUI.E2E.Tests
+      run: npx bddgen
+
+    - name: Type-check tests
+      working-directory: src/WebUI.E2E.Tests
+      run: npm run typecheck
+
+    - name: Run E2E tests
+      working-directory: src/WebUI.E2E.Tests
+      env:
+        BROWSER_PROJECT: ${{ matrix.browser }}
+        IS_TAG: ${{ startsWith(github.ref, 'refs/tags/') }}
+      run: |
+        set -euo pipefail
+        ARGS=(--project="$BROWSER_PROJECT")
+        # A website that is down must not stop a release
+        if [ "$IS_TAG" = "true" ]; then ARGS+=(--grep-invert "@external"); fi
+        npx playwright test "${ARGS[@]}"
+
+    # test-results has the screenshots, videos and traces of failed tests
+    - name: Upload reports
+      if: ${{ !cancelled() }}
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+      with:
+        name: WebUI-E2E-Test-Results-${{ matrix.browser }}
+        path: |
+          src/WebUI.E2E.Tests/playwright-report/
+          src/WebUI.E2E.Tests/cucumber-report/
+          src/WebUI.E2E.Tests/test-results/
+        if-no-files-found: ignore
+        overwrite: true
+        retention-days: 14
