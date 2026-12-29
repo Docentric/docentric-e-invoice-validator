@@ -1,0 +1,123 @@
+{
+  "language": {
+    "switchLabel": "Langue"
+  },
+  "header": {
+    "description": "Une API REST légère qui encapsule la <weblink>CLI du projet Mustang</weblink> pour valider les documents ZuGFeRD, Factur-X et UBL."
+  },
+  "health": {
+    "checking": "Vérification...",
+    "available": "Disponible ({{version}})",
+    "notAvailable": "Indisponible"
+  },
+  "tester": {
+    "title": "Testez vos factures électroniques ZuGFeRD, Factur-X ou UBL",
+    "subtitle": "Importez, validez, extrayez ou convertissez des fichiers"
+  },
+  "upload": {
+    "dropHere": "Déposez votre fichier ici ou cliquez pour parcourir",
+    "supportedFiles": "Fichiers PDF et XML pris en charge"
+  },
+  "operations": {
+    "selectLabel": "Sélectionner une opération",
+    "processing": "Traitement en cours...",
+    "validate-pdf": {
+      "label": "Valider un PDF",
+      "hint": "Validation de PDF ZuGFeRD",
+      "resultTitle": "Validation du PDF"
+    },
+    "validate-xml": {
+      "label": "Valider un XML",
+      "hint": "Validation de XML Factur-X ou UBL",
+      "resultTitle": "Validation du XML"
+    },
+    "extract": {
+      "label": "Extraire le XML d'un PDF",
+      "hint": "Extraire le XML d'un PDF ZuGFeRD",
+      "resultTitle": "Extraction du XML"
+    },
+    "convert-xml-to-pdf": {
+      "label": "Convertir un XML en PDF",
+      "hint": "Convertir du Factur-X ou de l'UBL en PDF",
+      "resultTitle": "Conversion XML vers PDF"
+    }
+  },
+  "result": {
+    "valid": "valide",
+    "invalid": "non valide",
+    "xmlInvoice": "Facture XML",
+    "pdfWarningOnly": "(avertissement uniquement - valide selon BR-FX-DE-03)",
+    "signature": "Signature",
+    "extractedXml": "XML extrait",
+    "generatedPdf": "Document PDF généré, encodé en base64",
+    "validationReport": "Rapport de validation",
+    "downloadXml": "Télécharger le XML de la facture électronique",
+    "downloadPdf": "Télécharger le PDF de la facture",
+    "downloadReport": "Télécharger le rapport de validation XML",
+    "diagnostics": "Diagnostics"
+  },
+  "toast": {
+    "downloadedTitle": "Téléchargement terminé",
+    "pdfDownloaded": "Le fichier PDF a été téléchargé avec succès",
+    "xmlDownloaded": "Le fichier XML a été téléchargé avec succès",
+    "noFileTitle": "Aucun fichier sélectionné",
+    "noFileDescription": "Veuillez sélectionner un fichier PDF ou XML",
+    "invalidFileTypeTitle": "Type de fichier non valide",
+    "xmlFileRequired": "Veuillez sélectionner un fichier XML pour cette opération",
+    "pdfFileRequired": "Veuillez sélectionner un fichier PDF pour cette opération",
+    "extractSucceeded": "XML extrait avec succès de {{fileName}} ({{fileSize}} Ko) en {{duration}}",
+    "extractFailed": "Échec de l'extraction du XML après {{duration}}. {{error}}",
+    "convertSucceeded": "PDF généré avec succès à partir de {{fileName}} ({{fileSize}} Ko) en {{duration}}",
+    "convertFailed": "Échec de la génération du PDF après {{duration}}. {{error}}",
+    "validationFailed": "Échec de la validation après {{duration}}. {{error}}",
+    "fileValid": "{{fileName}} ({{fileSize}} Ko) est valide. Traité en {{duration}}",
+    "fileValidWithPdfWarnings": "{{fileName}} ({{fileSize}} Ko) est valide. Le PDF/A-3 comporte des avertissements (BR-FX-DE-03). Traité en {{duration}}",
+    "fileInvalid": "{{fileName}} ({{fileSize}} Ko) n'est pas valide. Traité en {{duration}}",
+    "errorCode": "Code d'erreur : {{errorCode}}",
+    "operationFailedTitle": "Échec de l'opération",
+    "operationFailed": "L'opération a échoué",
+    "operationFailedDescription": "{{error}} (après {{duration}})",
+    "durationMilliseconds": "{{value}} ms",
+    "durationSeconds": "{{value}} s"
+  },
+  "errors": {
+    "responseWithoutDetails": "Le serveur a renvoyé une réponse HTTP {{status}} sans plus de détails.",
+    "responseUnreadable": "Le serveur a renvoyé une réponse HTTP {{status}} illisible."
+  },
+  "samples": {
+    "title": "Fichiers d'exemple",
+    "corpusTitle": "Corpus d'exemples ZUGFeRD",
+    "corpusDescription": "Accédez à une collection complète de fichiers d'exemple, aux formats ZUGFeRD, Factur-X et UBL notamment, pour tester le validateur avec des cas réels.",
+    "corpusLink": "Voir les fichiers d'exemple sur GitHub"
+  },
+  "apiDocs": {
+    "title": "Documentation de l'API",
+    "interactiveTitle": "Documentation interactive de l'API",
+    "interactiveDescription": "Explorez et testez tous les endpoints de l'API grâce à notre documentation interactive",
+    "swaggerDescription": "Explorateur d'API interactif avec exemples de requêtes et de réponses",
+    "redocDescription": "Visionneuse de documentation d'API claire et responsive"
+  },
+  "licensing": {
+    "title": "Informations sur les licences",
+    "openSourceTitle": "Licences open source",
+    "openSourceDescription": "Ce projet et ses dépendances sont distribués sous licences open source",
+    "projectLicenseTitle": "Licence du projet (MIT)",
+    "thirdPartyTitle": "Composants tiers",
+    "mustangDescription": "Ce projet s'appuie sur la CLI du projet Mustang pour la validation ZUGFeRD/Factur-X/UBL et le traitement PDF/A.",
+    "projectLabel": "Projet :",
+    "repositoryLabel": "Dépôt :",
+    "licenseLabel": "Licence :",
+    "acknowledgementsTitle": "Remerciements",
+    "acknowledgementsMustang": "Nous remercions chaleureusement l'équipe du projet Mustang et l'association ZUGFeRD pour leur excellent travail de création et de maintenance de l'outil Mustang-CLI, qui permet la validation, l'extraction et le traitement des documents ZUGFeRD/UBL/Factur-X.",
+    "acknowledgementsBundling": "Si vous intégrez le JAR Mustang-CLI ou l'image Docker à ce projet, le texte intégral de la licence Apache 2.0 doit être inclus dans votre distribution.",
+    "lovableTitle": "Bravo à Lovable",
+    "lovableDescription": "Un merci tout particulier à la <weblink>plateforme Lovable</weblink>, qui a permis d'accélérer le développement, d'améliorer la qualité du code et de rendre l'expérience globale du projet plus fluide et plus agréable."
+  },
+  "footer": {
+    "text": "Validateur de documents ZuGFeRD, Factur-X et UBL de Docentric"
+  },
+  "notFound": {
+    "message": "Cette page n'existe pas.",
+    "startPageLink": "Aller à la page d'accueil"
+  }
+}
